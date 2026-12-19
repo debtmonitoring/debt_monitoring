@@ -6,7 +6,8 @@
 <title>Debt Monitoring System</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--bg1:#fdeee4;--bg2:#fff8f3;--bg3:#f5eae3;--navy:#7a2e1d;--navy2:#5e2115;--line:#f0dcd0;--ink:#2a1f1a;--mut:#8a7468;--red:#c0262d;--grn:#15803d;}
+  :root{--bg1:#fdeee4;--bg2:#fff8f3;--bg3:#f5eae3;--navy:#7a2e1d;--navy2:#5e2115;--line:#f0dcd0;--ink:#2a1f1a;--mut:#8a7468;--red:#c0262d;--grn:#15803d;
+    --series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--series-4:#f2a600;--series-5:#ee7fac;--series-6:#008a17;--series-7:#6a4ce2;--series-8:#ec4647;--series-other:#b9a99c;}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);
     background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 45%,var(--bg3) 100%) fixed;min-height:100vh}
@@ -92,6 +93,28 @@
   .cash-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-bottom:10px}
   @media(max-width:600px){.cash-summary-grid{grid-template-columns:1fr}}
   .cash-summary-row b{display:block;color:var(--navy2);font-size:15px}
+  /* analytics */
+  .analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;align-items:stretch}
+  .analytics-grid .panel{margin-bottom:0}
+  @media(max-width:800px){.analytics-grid{grid-template-columns:1fr}}
+  .donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .donut-wrap svg{flex:0 0 auto}
+  .viz-legend{flex:1;min-width:140px;display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+  .viz-legend .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .viz-legend .name{display:flex;align-items:center;gap:7px;min-width:0}
+  .viz-legend .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .viz-legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+  .viz-legend .pct{color:var(--mut);font-size:11.5px;flex:0 0 auto}
+  .bar-chart{display:flex;align-items:flex-end;gap:10px;height:150px;padding:6px 2px 0}
+  .bar-chart .bc-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+  .bar-chart .bc-bar{width:62%;border-radius:4px 4px 0 0;min-height:3px;background:var(--series-1)}
+  .bar-chart .bc-label{font-size:10.5px;color:var(--mut);margin-top:5px;white-space:nowrap}
+  .top-debtor-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .top-debtor-row:last-child{border-bottom:none}
+  .top-debtor-row .td-name small{display:block;color:var(--mut);font-weight:400;text-transform:none}
+  .alert-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .alert-row:last-child{border-bottom:none}
+  .alert-row small{display:block;color:var(--mut)}
   .cash-summary-row span{font-size:11px;color:var(--mut);text-transform:uppercase;font-weight:700}
   .paid-toggle{display:inline-block;min-width:54px;text-align:center;padding:3px 10px;border-radius:999px;border:1px solid #e3cfc2;cursor:pointer;font-size:12px;font-weight:700;color:var(--mut)}
   .paid-toggle.is-paid{background:#dff5e3;border-color:#a8dfb3;color:#0b6a2b}
@@ -140,6 +163,15 @@
       <div class="kpi k-orange" id="kpiDueSoon" onclick="setLoansFilter('Due Soon')"><div class="ic">📅</div><div><h4>Due Soon</h4><div class="v" id="statDueSoon">0</div></div></div>
       <div class="kpi k-blue" id="kpiTotalOwed" onclick="setLoansFilter(null)"><div class="ic">💰</div><div><h4>Total Owed</h4><div class="v" id="statTotalOwed">₱0.00</div></div></div>
       <div class="kpi k-grn" id="kpiTotalPaid" onclick="setLoansFilter(null)"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="panel"><h3>🍩 Debt Breakdown</h3><div class="body" id="debtBreakdownBody"></div></div>
+      <div class="panel"><h3>📈 Debt Trend (Total Due / Month)</h3><div class="body" id="debtTrendBody"></div></div>
+    </div>
+    <div class="analytics-grid">
+      <div class="panel"><h3>🏆 Top Debtors</h3><div class="body" id="topDebtorsBody"></div></div>
+      <div class="panel"><h3>🔔 Alerts &amp; Reminders <button class="sm" type="button" onclick="setLoansFilter('Overdue')">View All →</button></h3><div class="body" id="alertsBody"></div></div>
     </div>
 
     <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
@@ -816,6 +848,121 @@
     $('statTotalOwed').textContent = peso(totalOwed);
     $('statTotalPaid').textContent = peso(totalPaid);
     renderLoansMonitoring();
+    renderDebtBreakdown();
+    renderDebtTrend();
+    renderTopDebtors();
+    renderAlerts();
+  }
+  /* ---------- Debt Breakdown donut (by Platform) ---------- */
+  function renderDebtBreakdown() {
+    var el = $('debtBreakdownBody');
+    var byPlatform = {};
+    getAllLoans().forEach(function (loan) {
+      var bal = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
+      if (!(bal > 0)) return;
+      var p = loan.platform || 'Cash';
+      byPlatform[p] = (byPlatform[p] || 0) + bal;
+    });
+    var names = Object.keys(byPlatform).sort();
+    var grandTotal = names.reduce(function (s, n) { return s + byPlatform[n]; }, 0);
+    if (!grandTotal) { el.innerHTML = '<div class="empty">No installments recorded yet.</div>'; return; }
+    var palette = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)', 'var(--series-6)', 'var(--series-7)'];
+    var entries = names.map(function (n, i) { return { name: n, value: byPlatform[n], color: i < 7 ? palette[i] : null }; });
+    var head = entries.filter(function (e) { return e.color; });
+    var restTotal = entries.filter(function (e) { return !e.color; }).reduce(function (s, e) { return s + e.value; }, 0);
+    if (restTotal > 0) head.push({ name: 'Other', value: restTotal, color: 'var(--series-other)' });
+    entries = head.sort(function (a, b) { return b.value - a.value; });
+    var r = 46, cx = 64, cy = 64, circumference = 2 * Math.PI * r, offset = 0;
+    var arcs = entries.map(function (e) {
+      var frac = e.value / grandTotal;
+      var dash = frac * circumference;
+      var circle = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + e.color + '" stroke-width="22" stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' + esc(e.name) + ': ' + peso(e.value) + ' (' + (frac * 100).toFixed(1) + '%)</title></circle>';
+      offset += dash;
+      return circle;
+    }).join('');
+    var svg = '<svg width="128" height="128" viewBox="0 0 128 128">' + arcs +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 13) + '" fill="#fff"></circle>' +
+      '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--navy2)">' + peso(grandTotal) + '</text>' +
+      '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-size="9.5" fill="var(--mut)">Total Debt</text></svg>';
+    var legend = entries.map(function (e) {
+      var pct = (e.value / grandTotal * 100).toFixed(1);
+      return '<div class="row"><span class="name"><span class="sw" style="background:' + e.color + '"></span><span>' + esc(e.name) + '</span></span><span class="pct">' + peso(e.value) + ' · ' + pct + '%</span></div>';
+    }).join('');
+    el.innerHTML = '<div class="donut-wrap">' + svg + '<div class="viz-legend">' + legend + '</div></div>';
+  }
+  /* ---------- Debt Trend (historical total amount due per month) ---------- */
+  function renderDebtTrend() {
+    var el = $('debtTrendBody');
+    var today = todayMidnight();
+    var months = [];
+    for (var i = 5; i >= 0; i--) {
+      var d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+      months.push({ y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleString('en-US', { month: 'short' }), total: 0 });
+    }
+    var any = false;
+    INSTALLMENTS.forEach(function (inst) {
+      if (!inst.due_date) return;
+      var dd = dateOnly(inst.due_date); if (!dd) return;
+      months.forEach(function (mo) {
+        if (dd.getFullYear() === mo.y && dd.getMonth() === mo.m) { mo.total += parseFloat(inst.amount_due) || 0; any = true; }
+      });
+    });
+    if (!any) { el.innerHTML = '<div class="empty">No installments with a due date yet.</div>'; return; }
+    var maxVal = Math.max.apply(null, months.map(function (mo) { return mo.total; })) || 1;
+    var bars = months.map(function (mo) {
+      var h = Math.max(3, Math.round(mo.total / maxVal * 128));
+      return '<div class="bc-col"><div class="bc-bar" style="height:' + h + 'px" title="' + esc(mo.label) + ': ' + peso(mo.total) + '"></div><div class="bc-label">' + esc(mo.label) + '</div></div>';
+    }).join('');
+    el.innerHTML = '<div class="bar-chart">' + bars + '</div>';
+  }
+  /* ---------- Top Debtors (by outstanding balance) ---------- */
+  function renderTopDebtors() {
+    var el = $('topDebtorsBody');
+    var byDebtor = {};
+    var rankOf = { Overdue: 0, 'Due Soon': 1, Pending: 2, 'Paid Ahead': 3, 'Fully Paid': 4 };
+    var statusNames = ['Overdue', 'Due Soon', 'Pending', 'Paid Ahead', 'Fully Paid'];
+    getAllLoans().forEach(function (loan) {
+      var bal = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
+      var name = loan.debtorName;
+      if (!byDebtor[name]) byDebtor[name] = { name: name, balance: 0, count: 0, rank: 4 };
+      byDebtor[name].balance += bal;
+      byDebtor[name].count += 1;
+      var rank = rankOf[loanDisplayStatus(loan)];
+      if (rank < byDebtor[name].rank) byDebtor[name].rank = rank;
+    });
+    var list = Object.keys(byDebtor).map(function (k) { return byDebtor[k]; }).filter(function (d) { return d.balance > 0.004; });
+    list.sort(function (a, b) { return b.balance - a.balance; });
+    list = list.slice(0, 5);
+    if (!list.length) { el.innerHTML = '<div class="empty">No outstanding debtors right now.</div>'; return; }
+    el.innerHTML = list.map(function (d) {
+      var status = statusNames[d.rank];
+      return '<div class="top-debtor-row"><div class="td-name"><b>' + esc(d.name) + '</b><small>' + d.count + ' loan' + (d.count === 1 ? '' : 's') + '</small></div><div style="text-align:right"><b>' + peso(d.balance) + '</b><br><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></div></div>';
+    }).join('');
+  }
+  /* ---------- Alerts & Reminders (Overdue + Due Soon) ---------- */
+  function renderAlerts() {
+    var el = $('alertsBody');
+    var loans = getAllLoans().filter(function (l) { var s = loanDisplayStatus(l); return s === 'Overdue' || s === 'Due Soon'; });
+    if (!loans.length) { el.innerHTML = '<div class="empty">No overdue or due-soon installments — great!</div>'; return; }
+    loans.sort(function (a, b) {
+      var sa = loanDisplayStatus(a), sb = loanDisplayStatus(b);
+      if (sa !== sb) return sa === 'Overdue' ? -1 : 1;
+      return 0;
+    });
+    var top = loans.slice(0, 5);
+    el.innerHTML = top.map(function (loan) {
+      var status = loanDisplayStatus(loan);
+      var bal = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
+      var dd = loan.nextDueDate ? (loan.nextDueDate instanceof Date ? loan.nextDueDate : dateOnly(loan.nextDueDate)) : null;
+      var daysText = '';
+      if (loan.loanType === 'legacy' && status === 'Overdue') {
+        daysText = 'overdue now';
+      } else if (dd) {
+        var days = Math.round((dd.getTime() - todayMidnight().getTime()) / 86400000);
+        daysText = days < 0 ? ((-days) + ' day' + (-days === 1 ? '' : 's') + ' overdue') : (days === 0 ? 'due today' : ('due in ' + days + ' day' + (days === 1 ? '' : 's')));
+      } else if (status === 'Overdue') daysText = 'overdue now';
+      return '<div class="alert-row"><div><b>' + esc(loan.debtorName) + '</b><small>' + esc(loan.platform || 'Cash') + ' · ' + peso(bal) + '</small></div><span class="pill s-' + status.replace(' ', '') + '">' + status + (daysText ? ' · ' + daysText : '') + '</span></div>';
+    }).join('');
   }
   /* ---------- unified "Loans Monitoring" table (one row per loan) ---------- */
   function getAllLoans() {
