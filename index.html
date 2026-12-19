@@ -307,6 +307,9 @@
     setMsg('authMsg', 'Logging in…', true);
     sb.auth.signInWithPassword({ email: uname() + DOMAIN, password: $('password').value }).then(function (r) { if (r.error) setMsg('authMsg', r.error.message === 'Invalid login credentials' ? 'Wrong username or password.' : r.error.message); });
   };
+  ['email', 'password'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('loginBtn').click(); } });
+  });
   $('signupBtn').onclick = function () {
     if (!sb) return;
     var bad = badUser(); if (bad) { setMsg('authMsg', bad); return; }
