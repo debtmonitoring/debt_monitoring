@@ -154,14 +154,16 @@
     <div id="screenshotMsg" class="msg" style="margin:-4px 0 10px"></div>
 
     <label>Platform</label>
-    <select id="platform"><option>Shopee</option><option>Atome</option><option>Lazada</option><option>Philhealth (ATM)</option><option>Cash</option><option>Other</option></select>
+    <select id="platform"><option>Shopee</option><option>Atome</option><option>Atome Cash Loan</option><option>Lazada</option><option>Philhealth (ATM)</option><option>Cash</option><option>MariBank</option><option>Other</option></select>
     <div id="platformOtherWrap" style="display:none">
       <label>Please specify</label>
       <input type="text" id="platformOther" placeholder="e.g. GCash, PayMaya, Globe">
     </div>
 
-    <label>Debtor Name</label>
-    <input type="text" id="debtorName" list="debtorNames" placeholder="e.g. Jopay">
+    <div id="debtorNameWrap">
+      <label>Debtor Name</label>
+      <input type="text" id="debtorName" list="debtorNames" placeholder="e.g. Jopay">
+    </div>
     <datalist id="debtorNames"></datalist>
 
     <label>Contact No. (optional)</label>
@@ -169,8 +171,8 @@
 
     <div id="itemField">
       <label>Items &amp; Prices</label>
-      <label style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;margin:-4px 0 6px">
-        <input type="checkbox" id="sameDebtorAll" checked onchange="drawItemRows()" style="width:auto;flex:none"> Same debtor para sa tanan nga item
+      <label style="display:flex;align-items:center;gap:5px;font-weight:600;font-size:11px;color:var(--mut);text-transform:none;margin:-4px 0 6px">
+        <input type="checkbox" id="sameDebtorAll" checked onchange="drawItemRows()" style="width:auto;flex:none"> Same debtor for all items
       </label>
       <table style="margin-bottom:6px">
         <thead><tr><th>Item</th><th style="width:100px">Price</th><th id="itemsDebtorHead" style="display:none">Debtor</th><th style="width:34px"></th></tr></thead>
@@ -450,13 +452,19 @@
   function openAddLoan() { resetDebtForm(); $('addLoanDlg').showModal(); }
   // Cash and Philhealth (ATM) both use the Amount/Interest/Months-to-Pay cash-style
   // fields (no itemized Items & Prices) — they're just different Platform labels.
-  function isCashPlatform(p) { return p === 'Cash' || p === 'Philhealth (ATM)'; }
+  function isCashPlatform(p) { return p === 'Cash' || p === 'Philhealth (ATM)' || p === 'MariBank' || p === 'Atome Cash Loan'; }
   $('platform').addEventListener('change', toggleCashFields);
   $('platform').addEventListener('change', togglePlatformOther);
   function toggleCashFields() {
     var isCash = isCashPlatform($('platform').value);
     $('itemField').style.display = isCash ? 'none' : '';
     $('cashInterestFields').style.display = isCash ? '' : 'none';
+    updateDebtorNameVisibility();
+  }
+  function updateDebtorNameVisibility() {
+    var isCash = isCashPlatform($('platform').value);
+    var sameDebtor = $('sameDebtorAll').checked;
+    $('debtorNameWrap').style.display = (isCash || sameDebtor) ? '' : 'none';
   }
   function togglePlatformOther() {
     $('platformOtherWrap').style.display = $('platform').value === 'Other' ? '' : 'none';
@@ -474,6 +482,7 @@
   function drawItemRows() {
     var sameDebtor = $('sameDebtorAll').checked;
     $('itemsDebtorHead').style.display = sameDebtor ? 'none' : '';
+    updateDebtorNameVisibility();
     $('itemsContainer').innerHTML = itemRows.map(function (r, i) {
       return '<tr><td><input type="text" placeholder="Item name" data-id="' + i + '" data-f="n" value="' + esc(r.name) + '"></td>' +
         '<td><input type="number" min="0" step="0.01" placeholder="Price" data-id="' + i + '" data-f="p" value="' + esc(r.price) + '"></td>' +
@@ -532,8 +541,9 @@
 
   function saveDebt() {
     var platform = $('platform').value, debtorName = $('debtorName').value.trim();
-    if (!debtorName) { setMsg('saveDebtMsg', 'Debtor name is required.'); return; }
     var isCash = isCashPlatform(platform);
+    var sameDebtorForSave = $('sameDebtorAll').checked;
+    if ((isCash || sameDebtorForSave) && !debtorName) { setMsg('saveDebtMsg', 'Debtor name is required.'); return; }
     if (platform === 'Other') {
       var specify = $('platformOther').value.trim();
       if (!specify) { setMsg('saveDebtMsg', 'Please specify the platform.'); return; }
@@ -593,8 +603,10 @@
       if (sameDebtor) {
         groupsMap[debtorName] = validItems; groupOrder.push(debtorName);
       } else {
+        var missingDebtor = validItems.some(function (it) { return !(it.debtor || '').trim(); });
+        if (missingDebtor) { setMsg('saveDebtMsg', 'Each item needs its own Debtor name.'); return; }
         validItems.forEach(function (it) {
-          var who = (it.debtor || '').trim() || debtorName;
+          var who = it.debtor.trim();
           if (!groupsMap[who]) { groupsMap[who] = []; groupOrder.push(who); }
           groupsMap[who].push(it);
         });
@@ -689,7 +701,7 @@
   });
   function applyScreenshotData(d) {
     var filled = [];
-    var platforms = ['Shopee', 'Atome', 'Lazada', 'Philhealth (ATM)', 'Cash', 'Other'];
+    var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
     if (d.platform && platforms.indexOf(d.platform) !== -1) { $('platform').value = d.platform; toggleCashFields(); filled.push('Platform'); }
     if (d.debtorName && !$('debtorName').value.trim()) { $('debtorName').value = d.debtorName; filled.push('Debtor Name'); }
     if (d.date) { $('dateReleased').value = d.date; filled.push('Date'); }
@@ -969,7 +981,7 @@
   }
   function editLoanClick(debtId) {
     var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
-    var platforms = ['Shopee', 'Atome', 'Lazada', 'Philhealth (ATM)', 'Cash', 'Other'];
+    var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
     var isCustomPlatform = platforms.indexOf(d.platform) === -1;
     var platOpts = platforms.map(function (p) { var sel = isCustomPlatform ? (p === 'Other') : (p === d.platform); return '<option' + (sel ? ' selected' : '') + '>' + p + '</option>'; }).join('');
     $('dlgTitle').textContent = 'Edit — ' + d.debtor_name;
