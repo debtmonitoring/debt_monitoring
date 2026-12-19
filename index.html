@@ -140,7 +140,7 @@
       <div class="kpi k-grn" id="kpiTotalPaid" onclick="setLoansFilter(null)"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
     </div>
 
-    <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
+    <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
       <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
   </section>
 
@@ -693,7 +693,7 @@
     if (loan.monthStatus === 'Fully Paid') return 'Fully Paid';
     return 'Pending';
   }
-  function renderLoansRow(loan) {
+  function renderLoansRow(loan, showMonthly) {
     var platform = loan.platform || 'Cash';
     var isCash = isCashPlatform(platform);
     var descriptor = isCash
@@ -738,6 +738,7 @@
       '<td>' + nextDueText + (daysSub ? '<small>' + daysSub + '</small>' : '') + '</td>' +
       '<td>' + peso(amountPaid) + '</td>' +
       '<td>' + peso(balance) + '<small>total ' + peso(totalSub) + '</small></td>' +
+      (showMonthly ? ('<td>' + peso(loanAmountDueNow(loan)) + '</td>') : '') +
       '<td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td>' +
       '<td class="act">' + payBtn +
       '<button class="sm ib" data-sched="' + loan.debtId + '" title="Schedule">📅</button>' +
@@ -752,10 +753,19 @@
     renderLoansMonitoring();
     var panel = $('loansPanel'); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  var LOANS_TABLE_HEAD = '<tr><th>Debtor</th><th>Loan Amount</th><th>Released / Received</th><th>Monthly Amort.</th><th>Next Due</th><th>Amount Paid</th><th>Balance</th><th>Status</th><th></th></tr>';
+  var LOANS_TABLE_HEAD_PLAIN = '<tr><th>Debtor</th><th>Loan Amount</th><th>Released / Received</th><th>Monthly Amort.</th><th>Next Due</th><th>Amount Paid</th><th>Balance</th><th>Status</th><th></th></tr>';
+  var LOANS_TABLE_HEAD_MONTH = '<tr><th>Debtor</th><th>Loan Amount</th><th>Released / Received</th><th>Monthly Amort.</th><th>Next Due</th><th>Amount Paid</th><th>Balance</th><th>Monthly</th><th>Status</th><th></th></tr>';
+  function clearLoansMonthFilter() { $('loansMonthPicker').value = ''; renderLoansMonitoring(); }
   function renderLoansMonitoring() {
     var loans = getAllLoans();
     if (loansFilter) loans = loans.filter(function (l) { return loanDisplayStatus(l) === loansFilter; });
+    var monthVal = $('loansMonthPicker').value;
+    var monthLabel = '', y, m;
+    if (monthVal) {
+      var parts = monthVal.split('-'); y = parseInt(parts[0], 10); m = parseInt(parts[1], 10) - 1;
+      loans = loans.filter(function (l) { return loanDueInMonth(l, y, m); });
+      monthLabel = new Date(y, m, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    }
     var groups = {}, order = [];
     loans.forEach(function (loan) {
       var platform = loan.platform || 'Cash';
@@ -763,13 +773,17 @@
       groups[platform].push(loan);
     });
     order.sort(function (a, b) { return a.localeCompare(b); });
+    var colsPlain = '<colgroup><col style="width:16%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:8%"><col style="width:20%"></colgroup>';
+    var colsMonth = '<colgroup><col style="width:15%"><col style="width:8%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:9%"><col style="width:7%"><col style="width:19%"></colgroup>';
     $('loansRows').innerHTML = order.map(function (platform) {
       var list = groups[platform];
       var total = list.reduce(function (s, loan) { return s + (loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance); }, 0);
-      var rows = list.map(renderLoansRow).join('');
-      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(platform) + ' <span style="font-weight:600;font-size:12px;color:var(--mut)">(' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ')</span></span><span class="dg-right">Balance ' + peso(total) + '</span></div><table class="loans-grouped-table"><colgroup><col style="width:16%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:8%"><col style="width:20%"></colgroup><thead>' + LOANS_TABLE_HEAD + '</thead><tbody>' + rows + '</tbody></table></div>';
+      var monthTotal = monthVal ? list.reduce(function (s, loan) { return s + loanAmountDueNow(loan); }, 0) : 0;
+      var rows = list.map(function (loan) { return renderLoansRow(loan, !!monthVal); }).join('');
+      var monthLine = monthVal ? ('<div class="dg-month-inline">Amount Due: <b>' + peso(monthTotal) + '</b></div>') : '';
+      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(platform) + ' <span style="font-weight:600;font-size:12px;color:var(--mut)">(' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ')</span></span><span class="dg-right">Balance ' + peso(total) + monthLine + '</span></div><table class="loans-grouped-table">' + (monthVal ? colsMonth : colsPlain) + '<thead>' + (monthVal ? LOANS_TABLE_HEAD_MONTH : LOANS_TABLE_HEAD_PLAIN) + '</thead><tbody>' + rows + '</tbody></table></div>';
     }).join('');
-    $('loansEmpty').textContent = loans.length ? '' : (loansFilter ? 'No "' + loansFilter + '" loans right now.' : 'No loans yet — click "+ Add loan" to add one.');
+    $('loansEmpty').textContent = loans.length ? '' : (loansFilter ? 'No "' + loansFilter + '" loans right now.' : (monthVal ? 'No loans due in ' + monthLabel + '.' : 'No loans yet — click "+ Add loan" to add one.'));
     $('loansFilterTag').innerHTML = loansFilter ? ('· showing ' + esc(loansFilter) + ' only <a href="javascript:void(0)" onclick="setLoansFilter(null)" style="color:#fff;text-decoration:underline">(clear)</a>') : '';
     document.querySelectorAll('.kpi').forEach(function (el) { el.classList.remove('kpi-active'); });
     if (loansFilter === 'Overdue') $('kpiOverdue').classList.add('kpi-active');
@@ -961,7 +975,7 @@
         var monthlyCell = monthVal ? ('<td>' + peso(loanAmountDueNow(loan)) + '</td>') : '';
         return '<tr><td>' + esc(particular) + '</td><td>' + peso(amount) + '</td>' + monthlyCell + '<td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td></tr>';
       }).join('');
-      var monthBreakdown = monthVal ? ('<div class="dg-month-inline">Payable for ' + esc(monthLabel) + ': <b>' + peso(monthDueTotal) + '</b></div>') : '';
+      var monthBreakdown = monthVal ? ('<div class="dg-month-inline">Amount Due: <b>' + peso(monthDueTotal) + '</b></div>') : '';
       var cols = monthVal
         ? '<colgroup><col style="width:40%"><col style="width:19%"><col style="width:19%"><col style="width:22%"></colgroup>'
         : '<colgroup><col style="width:55%"><col style="width:22%"><col style="width:23%"></colgroup>';
