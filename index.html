@@ -147,6 +147,12 @@
   <!-- ADD LOAN (dialog) -->
   <dialog id="addLoanDlg" class="wide">
     <h3>➕ Add loan</h3>
+    <div class="acts" style="justify-content:flex-start;margin:-4px 0 10px">
+      <button class="sm secondary" type="button" id="screenshotBtn" onclick="$('screenshotFile').click()">📷 Upload Screenshot (auto-fill)</button>
+      <input type="file" id="screenshotFile" accept="image/*" style="display:none">
+    </div>
+    <div id="screenshotMsg" class="msg" style="margin:-4px 0 10px"></div>
+
     <label>Platform</label>
     <select id="platform"><option>Shopee</option><option>Atome</option><option>Lazada</option><option>Philhealth (ATM)</option><option>Cash</option><option>Other</option></select>
 
@@ -587,6 +593,54 @@
       });
     });
   }
+  function fileToBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result.split(',')[1]); };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  $('screenshotFile').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    var btn = $('screenshotBtn');
+    btn.disabled = true; btn.textContent = '⏳ Reading screenshot…';
+    setMsg('screenshotMsg', 'Reading screenshot…', true);
+    fileToBase64(file).then(function (b64) {
+      return fetch(SUPABASE_URL + '/functions/v1/read-loan-screenshot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
+        body: JSON.stringify({ image: b64, mimeType: file.type || 'image/png' })
+      });
+    }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); }).then(function (res) {
+      btn.disabled = false; btn.textContent = '📷 Upload Screenshot (auto-fill)';
+      if (!res.ok || res.data.error) { setMsg('screenshotMsg', 'Could not read the screenshot: ' + (res.data.error || 'unknown error')); return; }
+      applyScreenshotData(res.data);
+    }).catch(function (err) {
+      btn.disabled = false; btn.textContent = '📷 Upload Screenshot (auto-fill)';
+      setMsg('screenshotMsg', 'Could not reach the screenshot reader: ' + (err && err.message ? err.message : err));
+    });
+  });
+  function applyScreenshotData(d) {
+    var filled = [];
+    var platforms = ['Shopee', 'Atome', 'Lazada', 'Philhealth (ATM)', 'Cash', 'Other'];
+    if (d.platform && platforms.indexOf(d.platform) !== -1) { $('platform').value = d.platform; toggleCashFields(); filled.push('Platform'); }
+    if (d.debtorName && !$('debtorName').value.trim()) { $('debtorName').value = d.debtorName; filled.push('Debtor Name'); }
+    if (d.date) { $('dateReleased').value = d.date; filled.push('Date'); }
+    if (d.notes && !$('notes').value.trim()) { $('notes').value = d.notes; }
+    var isCash = isCashPlatform($('platform').value);
+    if (Array.isArray(d.items) && d.items.length && !isCash) {
+      itemRows = d.items.filter(function (it) { return it && it.name; }).map(function (it) { return { name: it.name, price: it.price != null ? it.price : '' }; });
+      drawItemRows();
+      filled.push('Items & Prices');
+    } else if (d.amount) {
+      if (isCash) { $('cashPrincipal').value = d.amount; updateCashInterestCalc(); filled.push('Amount'); }
+      else if (!itemRows.length) { addItemRow(d.notes || 'Item', d.amount); filled.push('Amount'); }
+    }
+    setMsg('screenshotMsg', filled.length ? ('Na-fill: ' + filled.join(', ') + ' — palihog i-check una sa pag-Save.') : 'Wala koy nakit-an nga mapuno gikan sa screenshot — palihog i-type na lang manually.', true);
+  }
   function resetDebtForm() {
     $('platform').value = 'Shopee'; $('debtorName').value = ''; $('contact').value = '';
     $('totalAmount').value = ''; $('dateReleased').value = isoToday();
@@ -596,6 +650,7 @@
     $('cashInterestHint').textContent = ''; $('notes').value = '';
     itemRows = []; drawItemRows();
     toggleCashFields(); toggleCashMethodFields();
+    $('screenshotMsg').textContent = ''; $('screenshotBtn').disabled = false; $('screenshotBtn').textContent = '📷 Upload Screenshot (auto-fill)';
   }
   drawItemRows(); toggleCashFields(); toggleCashMethodFields();
 
