@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debt Monitoring System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg1:#fdeee4;--bg2:#fff8f3;--bg3:#f5eae3;--navy:#7a2e1d;--navy2:#5e2115;--line:#f0dcd0;--ink:#2a1f1a;--mut:#8a7468;--red:#c0262d;--grn:#15803d;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);
+    background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 45%,var(--bg3) 100%) fixed;min-height:100vh}
+  .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 90px}
+  .hide{display:none!important}
+  /* header */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:0;position:sticky;top:0;z-index:4;background:var(--bg1);padding:8px 0;box-shadow:0 5px 8px -6px #0004}
+  .title{text-align:center;flex:1 1 320px}
+  .title b{display:block;font-size:clamp(20px,2.8vw,32px);font-weight:900;color:var(--navy);letter-spacing:.5px}
+  .title i{display:block;font-family:Georgia,"Times New Roman",serif;font-size:clamp(18px,2.4vw,28px);color:var(--navy);margin-top:-3px}
+  .logo{font-size:34px}
+  /* kpis */
+  .kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));margin-bottom:6px;padding:8px 0;position:sticky;top:var(--hh,80px);z-index:3;background:var(--bg1)}
+  .kpi{border-radius:14px;padding:8px 10px;display:flex;gap:8px;align-items:center;min-width:0;border:2px solid;box-shadow:0 3px 10px #0001;cursor:pointer}
+  .kpi.kpi-active{outline:3px solid var(--navy);outline-offset:1px}
+  .kpi .ic{font-size:26px}
+  .kpi h4{margin:0;font-size:13.5px}
+  .kpi .v{font-size:clamp(16px,1.6vw,21px);font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+  .kpi>div:last-child{min-width:0}
+  .k-red{background:#fde0e0;border-color:#f4a9a9;color:#a31b1b}
+  .k-orange{background:#fdeec3;border-color:#f3d37a;color:#7a4a05}
+  .k-blue{background:#dcecff;border-color:#a9cdf5;color:#15407e}
+  .k-grn{background:#dff5e3;border-color:#a8dfb3;color:#0b6a2b}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0001;margin-bottom:14px}
+  .panel>h3{margin:0;background:var(--navy);color:#fff;padding:9px 14px;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .panel>.body{padding:12px}
+  .panel h3 button{background:#fff2;color:#fff;border:1px solid #fff5;padding:4px 10px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#f6ece5;color:var(--navy2);padding:6px 6px;text-align:left;font-size:12.5px}
+  td{padding:6px 6px;border-top:1px solid #f0dcd0;vertical-align:middle}
+  td.n,th.n{white-space:nowrap;text-align:right}
+  td small{display:block;color:var(--mut);font-size:11.5px}
+  .act{white-space:nowrap;text-align:right}
+  button.ib{padding:2px 6px;font-size:13px;line-height:1.3;margin-left:2px}
+  button.ok{color:#fff;background:#22a24b;border-color:#22a24b}
+  tbody tr:nth-child(even){background:#fbf3ee}
+  .scroll{overflow-x:auto}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;color:#fff;font-weight:700;font-size:11.5px;white-space:nowrap}
+  .s-Overdue{background:#dc2626}.s-Due{background:#e68a00}.s-DueSoon{background:#e68a00}.s-Paid{background:#2563eb}.s-PaidAhead{background:#0d9488}.s-FullyPaid{background:#6b7280}.s-Active{background:#22a24b}.s-Pending{background:#f59e0b}
+  .empty{color:var(--mut);padding:10px;font-size:13px}
+  /* forms */
+  label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid #e3cfc2;border-radius:8px;font-size:14px;background:#fffaf7;font-family:inherit}
+  textarea{min-height:60px}
+  button{padding:8px 14px;border:1px solid #e3cfc2;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:var(--ink)}
+  button.primary{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+  button.danger{color:var(--red)} button.sm{padding:3px 8px;font-size:12px}
+  dialog{border:0;border-radius:14px;padding:18px;width:min(520px,94vw);box-shadow:0 10px 40px #0005}
+  dialog::backdrop{background:#0006}
+  dialog.wide{width:min(680px,96vw)}
+  dialog h3{margin:0 0 4px;color:var(--navy)}
+  .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .msg{font-size:13px;margin-top:8px}.err{color:var(--red)}.ok{color:var(--grn)}
+  /* nav (left sidebar) */
+  nav{position:fixed;left:0;top:0;bottom:0;width:170px;background:#5e2115;border-right:1px solid #431709;box-shadow:2px 0 10px #0003;
+    display:flex;flex-direction:column;gap:8px;padding:14px 10px;z-index:5;overflow-y:auto}
+  nav button{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;padding:11px 12px;font-weight:700;font-size:15px;text-align:left;color:#fff;background:#7a3322;border-color:#935038}
+  nav button:hover{background:#8a4028}
+  nav button.on{background:#1f9d49;border-color:#4cc072;color:#fff}
+  nav button span{font-size:22px}
+  .navbrand{text-align:center;color:#fff;padding:4px 4px 14px;margin-bottom:4px;border-bottom:1px solid #935038}
+  .navbrand .bl{font-size:30px;line-height:1.1}
+  .navbrand b{display:block;font-size:13px;letter-spacing:.6px;margin-top:2px}
+  .navuser{margin-top:auto;padding:10px;border-top:1px solid #935038;font-size:13px;color:#f0dcd0;word-break:break-all}
+  .navuser b{display:block;font-size:15px;color:#fff}
+  .navuser button{margin-top:6px;width:100%;justify-content:center;padding:6px;font-size:12px;color:#ffb4b4;background:transparent;border-color:#a95b5b}
+  .navuser button:hover{background:#7a2a2a;color:#fff}
+  body.withnav .wrap{margin-left:170px;max-width:none;padding:0 18px 30px}
+  body.withnav .wrap>*{max-width:1180px;margin-left:auto;margin-right:auto}
+  @media(max-width:700px){
+    nav{width:66px;padding:10px 6px}
+    .navbrand b{display:none}.navbrand .bl{font-size:24px}
+    nav button{flex-direction:column;gap:2px;padding:8px 2px;font-size:10.5px;text-align:center}
+    .navuser{padding:6px 2px;font-size:10px;text-align:center}.navuser b{font-size:11px}
+    body.withnav .wrap{margin-left:66px;padding:0 8px 30px}
+    .logo{display:none}
+  }
+  body:not(.withnav){background:radial-gradient(circle at 20% 15%,#8a4028 0,#5e2115 55%,#3a1409 100%) fixed}
+  #auth{max-width:380px;margin:60px auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 6px 24px #0002}
+  /* carousel */
+  .cash-carousel-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .cash-carousel-nav button{padding:6px 14px}
+  .cash-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-bottom:10px}
+  @media(max-width:600px){.cash-summary-grid{grid-template-columns:1fr}}
+  .cash-summary-row b{display:block;color:var(--navy2);font-size:15px}
+  .cash-summary-row span{font-size:11px;color:var(--mut);text-transform:uppercase;font-weight:700}
+  .paid-toggle{display:inline-block;min-width:54px;text-align:center;padding:3px 10px;border-radius:999px;border:1px solid #e3cfc2;cursor:pointer;font-size:12px;font-weight:700;color:var(--mut)}
+  .paid-toggle.is-paid{background:#dff5e3;border-color:#a8dfb3;color:#0b6a2b}
+  .inst-row{display:flex;gap:8px;margin-bottom:6px;align-items:center}
+  .inst-row input{flex:1}
+  .inst-row button{flex:0 0 auto}
+  .debtor-group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .debtor-group .dg-head{background:#f6ece5;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--navy2);font-size:14px}
+  .debtor-group table{margin:0;table-layout:fixed}
+  .debtor-group th:nth-child(1),.debtor-group td:nth-child(1){width:55%;overflow-wrap:anywhere}
+  .debtor-group th:nth-child(2),.debtor-group td:nth-child(2){width:22%}
+  .debtor-group th:nth-child(3),.debtor-group td:nth-child(3){width:23%}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ====== SETUP: your own Supabase project values ====== -->
+<script>
+  const SUPABASE_URL = 'https://ucgkqeonwuufdjeodyhb.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_ZrQ11zM8xT440qcB6bHihg_1Bq8gA9Z';
+</script>
+
+<div id="auth">
+  <div style="text-align:center;margin-bottom:8px"><div style="font-size:40px">💸</div><h2 style="margin:0;color:var(--navy);font-size:22px;letter-spacing:.5px">Debt Monitoring</h2></div>
+  <label>Username</label><input id="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label>Password (min 6)</label><input id="password" type="password" autocomplete="current-password">
+  <div class="acts" style="justify-content:flex-start"><button class="primary" id="loginBtn">Log in</button><button id="signupBtn">Sign up</button></div>
+  <div id="authMsg" class="msg"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="top">
+    <div class="logo">💸</div>
+    <div class="title"><b>DEBT MONITORING</b><i>Who owes what, and when</i></div>
+    <div style="width:1px"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="p-dashboard">
+    <div class="kpis">
+      <div class="kpi k-red" id="kpiOverdue" onclick="setLoansFilter('Overdue')"><div class="ic">⏰</div><div><h4>Overdue</h4><div class="v" id="statOverdue">0</div></div></div>
+      <div class="kpi k-orange" id="kpiDueSoon" onclick="setLoansFilter('Due Soon')"><div class="ic">📅</div><div><h4>Due Soon</h4><div class="v" id="statDueSoon">0</div></div></div>
+      <div class="kpi k-blue" id="kpiTotalOwed" onclick="setLoansFilter(null)"><div class="ic">💰</div><div><h4>Total Owed</h4><div class="v" id="statTotalOwed">₱0.00</div></div></div>
+      <div class="kpi k-grn" id="kpiTotalPaid" onclick="setLoansFilter(null)"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
+    </div>
+
+    <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
+      <div class="body scroll"><table><thead><tr><th>Platform</th><th>Loan Amount</th><th>Released / Received</th><th>Monthly Amort.</th><th>Next Due</th><th>Amount Paid</th><th>Balance</th><th>Status</th><th></th></tr></thead><tbody id="loansRows"></tbody></table><div id="loansEmpty" class="empty"></div></div></div>
+  </section>
+
+  <!-- ADD LOAN (dialog) -->
+  <dialog id="addLoanDlg" class="wide">
+    <h3>➕ Add loan</h3>
+    <label>Platform</label>
+    <select id="platform"><option>Shopee</option><option>Atome</option><option>Lazada</option><option>Philhealth (ATM)</option><option>Cash</option><option>Other</option></select>
+
+    <label>Debtor Name</label>
+    <input type="text" id="debtorName" list="debtorNames" placeholder="e.g. Jopay">
+    <datalist id="debtorNames"></datalist>
+
+    <label>Contact No. (optional)</label>
+    <input type="text" id="contact" placeholder="09xx xxx xxxx">
+
+    <div id="itemField">
+      <label>Items &amp; Prices</label>
+      <div id="itemsContainer"></div>
+      <button class="sm secondary" type="button" onclick="addItemRow()">+ Add Item</button>
+      <div id="itemsSumHint" class="msg" style="margin-top:6px"></div>
+
+      <label>Amount (₱) — auto-computed from items above</label>
+      <input type="number" id="totalAmount" min="0" step="0.01" placeholder="0.00" readonly style="background:#f0e8e2">
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="flex:1;min-width:140px"><label style="margin-top:8px">Months to Pay</label><select id="regMonths"></select></div>
+        <div style="flex:1;min-width:140px"><label style="margin-top:8px">Due</label><select id="regDueDay"></select></div>
+      </div>
+
+      <label>Monthly Amortization (₱) — automatic</label>
+      <input type="text" id="regMonthlyAmort" readonly style="background:#f0e8e2">
+    </div>
+
+    <div id="cashInterestFields" style="display:none">
+      <label>Amount (₱)</label>
+      <input type="number" id="cashPrincipal" min="0" step="0.01" placeholder="0.00">
+
+      <label>Interest</label>
+      <select id="cashMethod" onchange="toggleCashMethodFields(); updateCashInterestCalc()">
+        <option value="diminishing">Diminishing (interest on the remaining balance)</option>
+        <option value="interest_only">Interest only (pay principal anytime)</option>
+        <option value="none">No interest</option>
+      </select>
+
+      <div id="cashRateField"><label>Interest (%) per month</label><input type="number" id="cashInterestPercent" min="0" step="0.01" placeholder="0"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div id="cashMonthsWrap" style="flex:1;min-width:140px"><label style="margin-top:8px">Months to Pay</label><select id="cashLoanPeriod"></select></div>
+        <div style="flex:1;min-width:140px"><label style="margin-top:8px">Due</label><select id="cashDueDay" onchange="updateCashInterestCalc()"></select></div>
+      </div>
+
+      <label>Monthly Amortization (₱) — automatic</label>
+      <input type="text" id="cashMonthlyAmort" readonly style="background:#f0e8e2">
+      <div id="cashInterestHint" class="msg" style="margin-top:6px"></div>
+    </div>
+
+    <label>Date Released / Received</label>
+    <input type="date" id="dateReleased">
+
+    <label>Notes (optional)</label>
+    <textarea id="notes" placeholder="any additional details"></textarea>
+
+    <div class="acts" style="justify-content:flex-start">
+      <button type="button" onclick="$('addLoanDlg').close()">Cancel</button>
+      <button class="primary" id="saveDebtBtn" onclick="saveDebt()">Save</button>
+    </div>
+    <div id="saveDebtMsg" class="msg"></div>
+  </dialog>
+
+  <!-- DEBTORS -->
+  <section id="p-debtors" class="hide">
+    <div class="panel"><h3>👥 Debtors <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="debtorsMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearDebtorsMonthFilter()">All months</button></span></h3>
+      <div class="body scroll" id="debtorsBody"></div></div>
+  </section>
+
+  <!-- MONTHLY -->
+  <section id="p-monthly" class="hide">
+    <div id="monthlyPanels"></div>
+    <div id="monthlyEmpty" class="empty"></div>
+  </section>
+
+  <!-- CASH LOANS -->
+  <section id="p-cashloans" class="hide">
+    <div class="panel"><h3>💵 Cash Loans</h3>
+      <div class="body" id="cashLoansBody"><div class="empty">Loading...</div></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="p-settings" class="hide">
+    <div class="panel"><h3>Settings</h3><div class="body">
+      <p>Logged in as <b id="who"></b></p>
+      <h4 style="margin:12px 0 4px;color:var(--navy)">🔑 Change password</h4>
+      <label>New password (min 6)</label><input id="setPass1" type="password" autocomplete="new-password">
+      <label>Type it again</label><input id="setPass2" type="password" autocomplete="new-password">
+      <div class="acts" style="justify-content:flex-start"><button class="primary" id="setPassBtn">Change password</button></div><div id="passMsg" class="msg"></div>
+      <h4 style="margin:18px 0 4px;color:var(--navy)">👤 Change username</h4>
+      <label>New username</label><input id="setNewUser" autocomplete="off" placeholder="3–30 letters or numbers">
+      <div class="acts" style="justify-content:flex-start"><button class="primary" id="setUserBtn">Change username</button></div><div id="userMsg" class="msg"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <button class="danger" id="logoutBtn">Log out</button>
+    </div></div>
+  </section>
+</div>
+</div>
+
+<nav id="nav" class="hide">
+  <div class="navbrand"><div class="bl">💸</div><b>DEBT MONITOR</b></div>
+  <button data-go="dashboard" class="on"><span>📊</span>Dashboard</button>
+  <button data-go="debtors"><span>👥</span>Debtors</button>
+  <button data-go="settings"><span>⚙️</span>Settings</button>
+  <div class="navuser">👤 <b id="navWho"></b><button id="navLogout">Log out</button></div>
+</nav>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div id="dlgMsg" class="msg err"></div>
+  <div class="acts"><button type="button" id="dlgCancel">Cancel</button><button type="submit" class="primary" id="dlgSave">Save</button></div></form></dialog>
+
+<script>
+  var sb = null, DEBTS = [], INSTALLMENTS = [], shown = false;
+  var $ = function (id) { return document.getElementById(id); };
+  function peso(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function isoToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function todayMidnight() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function dateOnly(s) { if (!s) return null; var d = new Date(s + 'T00:00:00'); return isNaN(d.getTime()) ? null : d; }
+  function fmtShort(d) {
+    if (!d) return '—';
+    var x;
+    if (d instanceof Date) x = d;
+    else if (/^\d{4}-\d{2}-\d{2}$/.test(d)) x = new Date(d + 'T00:00:00');
+    else x = new Date(d);
+    if (isNaN(x.getTime())) return '—';
+    var t = x.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return x.getFullYear() === new Date().getFullYear() ? t : t + ', ' + x.getFullYear();
+  }
+
+  /* ---------- auth ---------- */
+  var DOMAIN = '@debt-monitoring.com';
+  function setMsg(id, t, ok) { var e = $(id); e.textContent = t || ''; e.className = 'msg ' + (ok ? 'ok' : 'err'); }
+  function uname() { return $('email').value.trim().toLowerCase(); }
+  function badUser() { return !/^[a-z0-9._-]{3,30}$/.test(uname()) ? 'Username: 3–30 letters/numbers (you may use . _ -), no spaces.' : ''; }
+  function init() {
+    sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb.auth.getSession().then(function (r) { showFor(r.data.session); });
+    sb.auth.onAuthStateChange(function (_e, s) { showFor(s); });
+  }
+  function showFor(s) {
+    $('auth').classList.toggle('hide', !!s); $('app').classList.toggle('hide', !s); $('nav').classList.toggle('hide', !s); document.body.classList.toggle('withnav', !!s); setTimeout(alignNav, 0);
+    if (s) {
+      $('who').textContent = $('navWho').textContent = (s.user.email || '').split('@')[0];
+      if (!shown) { shown = true; loadAll(); }
+    } else shown = false;
+  }
+  $('loginBtn').onclick = function () {
+    if (!sb) return;
+    if (!uname() || !$('password').value) { setMsg('authMsg', 'Type your username and password first.'); return; }
+    setMsg('authMsg', 'Logging in…', true);
+    sb.auth.signInWithPassword({ email: uname() + DOMAIN, password: $('password').value }).then(function (r) { if (r.error) setMsg('authMsg', r.error.message === 'Invalid login credentials' ? 'Wrong username or password.' : r.error.message); });
+  };
+  $('signupBtn').onclick = function () {
+    if (!sb) return;
+    var bad = badUser(); if (bad) { setMsg('authMsg', bad); return; }
+    if ($('password').value.length < 6) { setMsg('authMsg', 'Password must be at least 6 characters.'); return; }
+    sb.auth.signUp({ email: uname() + DOMAIN, password: $('password').value }).then(function (r) {
+      if (r.error) setMsg('authMsg', r.error.message.indexOf('already') !== -1 ? 'That username is taken.' : r.error.message);
+      else if (!r.data.session) setMsg('authMsg', 'Account created but Supabase still wants email confirmation. Turn OFF "Confirm email" in Supabase (Authentication → Sign In / Providers → Email), then Sign up again with a different username.', false);
+    });
+  };
+  $('logoutBtn').onclick = $('navLogout').onclick = function () { sb.auth.signOut(); };
+  $('setPassBtn').onclick = function () {
+    var a = $('setPass1').value, b = $('setPass2').value;
+    if (a.length < 6) { setMsg('passMsg', 'Password must be at least 6 characters.'); return; }
+    if (a !== b) { setMsg('passMsg', 'The two passwords do not match.'); return; }
+    setMsg('passMsg', 'Saving…', true);
+    sb.auth.updateUser({ password: a }).then(function (r) {
+      if (r.error) setMsg('passMsg', r.error.message); else { setMsg('passMsg', 'Password changed ✔', true); $('setPass1').value = $('setPass2').value = ''; }
+    });
+  };
+  $('setUserBtn').onclick = function () {
+    var u = $('setNewUser').value.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(u)) { setMsg('userMsg', 'Username: 3–30 letters/numbers (you may use . _ -), no spaces.'); return; }
+    setMsg('userMsg', 'Saving…', true);
+    sb.auth.updateUser({ email: u + DOMAIN }).then(function (r) {
+      if (r.error) { setMsg('userMsg', r.error.message.indexOf('already') !== -1 ? 'That username is taken.' : r.error.message); return; }
+      if (r.data && r.data.user && r.data.user.email === u + DOMAIN) { $('who').textContent = $('navWho').textContent = u; $('setNewUser').value = ''; setMsg('userMsg', 'Username changed ✔ Log in with the new username next time.', true); }
+      else setMsg('userMsg', 'Supabase did not apply the change right away (may be waiting for email confirmation).');
+    });
+  };
+
+  /* ---------- navigation ---------- */
+  function alignNav() {
+    var h = document.querySelector('#app .top'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+  }
+  window.addEventListener('resize', alignNav);
+  document.querySelectorAll('[data-go]').forEach(function (b) {
+    b.onclick = function () {
+      ['dashboard', 'debtors', 'settings'].forEach(function (p) { $('p-' + p).classList.toggle('hide', p !== b.dataset.go); });
+      document.querySelectorAll('[data-go]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      window.scrollTo(0, 0); alignNav();
+    };
+  });
+
+  /* ---------- data load ---------- */
+  function loadAll() {
+    Promise.all([
+      sb.from('debts').select('*').order('date_added', { ascending: false }),
+      sb.from('installments').select('*').order('due_date', { ascending: true })
+    ]).then(function (r) {
+      if (r[0].error || r[1].error) { alert('Error loading data: ' + ((r[0].error || r[1].error).message)); return; }
+      DEBTS = r[0].data || []; INSTALLMENTS = r[1].data || [];
+      renderAll();
+    });
+  }
+  function renderAll() {
+    fillDebtorNames();
+    renderDashboard();
+    renderDebtors();
+  }
+  function fillDebtorNames() {
+    var names = {}; DEBTS.forEach(function (d) { if (d.debtor_name) names[d.debtor_name.trim()] = true; });
+    $('debtorNames').innerHTML = Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+  }
+
+  /* ---------- fixed-schedule cash loan math ---------- */
+  function addMonthsClamped(date, n) {
+    var d = new Date(date.getTime()); var day = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + n);
+    var lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, lastDay));
+    return d;
+  }
+  function ordinal(n) {
+    var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+  function buildDueDayOptions() {
+    var opts = '<option value="">Same as Start Date</option>';
+    for (var i = 1; i <= 31; i++) opts += '<option value="' + i + '">Every ' + ordinal(i) + ' of the month</option>';
+    return opts;
+  }
+  $('regDueDay').innerHTML = buildDueDayOptions();
+  $('cashDueDay').innerHTML = buildDueDayOptions();
+  function applyDueDay(date, day) {
+    if (!day) return date;
+    var d = new Date(date.getTime());
+    var lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, lastDay));
+    return d;
+  }
+  function computeFixedScheduleLoan(principal, rate, method, loanPeriodMonths, scheduleFrequency, startDate) {
+    var isBiweekly = scheduleFrequency === 'biweekly';
+    var numPayments = isBiweekly ? Math.round(loanPeriodMonths * 2) : Math.round(loanPeriodMonths);
+    if (numPayments < 1) numPayments = 1;
+    var monthlyRate = (Number(rate) || 0) / 100;
+    var paymentAmount, totalRepayment;
+    if (method === 'flat') {
+      var totalInterest = principal * monthlyRate * loanPeriodMonths;
+      totalRepayment = principal + totalInterest;
+      paymentAmount = totalRepayment / numPayments;
+    } else {
+      var perPeriodRate = isBiweekly ? monthlyRate / 2 : monthlyRate;
+      if (perPeriodRate > 0) paymentAmount = principal * perPeriodRate / (1 - Math.pow(1 + perPeriodRate, -numPayments));
+      else paymentAmount = principal / numPayments;
+      totalRepayment = paymentAmount * numPayments;
+    }
+    paymentAmount = r2(paymentAmount); totalRepayment = r2(totalRepayment);
+    var dueDates = [];
+    for (var i = 1; i <= numPayments; i++) {
+      dueDates.push(isBiweekly ? new Date(startDate.getTime() + i * 14 * 24 * 60 * 60 * 1000) : addMonthsClamped(startDate, i));
+    }
+    return { numPayments: numPayments, paymentAmount: paymentAmount, totalInterest: r2(totalRepayment - principal), totalRepayment: totalRepayment, dueDates: dueDates };
+  }
+
+  /* ---------- New Debt form (Add loan dialog) ---------- */
+  function buildMonthsOptions() {
+    var presets = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 24];
+    return presets.map(function (n) { return '<option value="' + n + '">' + n + ' month' + (n === 1 ? '' : 's') + '</option>'; }).join('');
+  }
+  $('regMonths').innerHTML = buildMonthsOptions();
+  $('cashLoanPeriod').innerHTML = buildMonthsOptions();
+  function openAddLoan() { resetDebtForm(); $('addLoanDlg').showModal(); }
+  // Cash and Philhealth (ATM) both use the Amount/Interest/Months-to-Pay cash-style
+  // fields (no itemized Items & Prices) — they're just different Platform labels.
+  function isCashPlatform(p) { return p === 'Cash' || p === 'Philhealth (ATM)'; }
+  $('platform').addEventListener('change', toggleCashFields);
+  function toggleCashFields() {
+    var isCash = isCashPlatform($('platform').value);
+    $('itemField').style.display = isCash ? 'none' : '';
+    $('cashInterestFields').style.display = isCash ? '' : 'none';
+  }
+  function toggleCashMethodFields() {
+    var method = $('cashMethod').value;
+    $('cashRateField').style.display = method === 'none' ? 'none' : '';
+    $('cashMonthsWrap').style.display = method === 'interest_only' ? 'none' : '';
+  }
+  var itemRows = [];
+  function addItemRow(name, price) {
+    itemRows.push({ name: name || '', price: price || '' });
+    drawItemRows();
+  }
+  function drawItemRows() {
+    $('itemsContainer').innerHTML = itemRows.map(function (r, i) {
+      return '<div class="inst-row"><input type="text" placeholder="Item name" data-id="' + i + '" data-f="n" value="' + esc(r.name) + '">' +
+        '<input type="number" min="0" step="0.01" placeholder="Price" data-id="' + i + '" data-f="p" value="' + esc(r.price) + '" style="max-width:120px">' +
+        '<button type="button" class="sm danger" data-irm="' + i + '">✕</button></div>';
+    }).join('');
+    updateItemsTotal();
+  }
+  $('itemsContainer').addEventListener('input', function (e) {
+    var id = e.target.getAttribute('data-id'), f = e.target.getAttribute('data-f');
+    if (id === null) return;
+    if (f === 'p') itemRows[+id].price = e.target.value; else itemRows[+id].name = e.target.value;
+    updateItemsTotal();
+  });
+  $('itemsContainer').addEventListener('click', function (e) {
+    var rm = e.target.getAttribute('data-irm');
+    if (rm !== null) { itemRows.splice(+rm, 1); drawItemRows(); }
+  });
+  function updateItemsTotal() {
+    var sum = itemRows.reduce(function (s, r) { return s + (parseFloat(r.price) || 0); }, 0);
+    $('totalAmount').value = sum ? sum.toFixed(2) : '';
+    $('itemsSumHint').textContent = itemRows.length ? ('Items total: ' + peso(sum)) : 'Click "+ Add Item" — one row per item, with its price.';
+    updateRegAmortPreview();
+  }
+  function updateRegAmortPreview() {
+    var total = parseFloat($('totalAmount').value) || 0;
+    var months = parseFloat($('regMonths').value) || 0;
+    if (!(total > 0) || !(months > 0)) { $('regMonthlyAmort').value = ''; return; }
+    var sc = computeFixedScheduleLoan(total, 0, 'flat', months, 'monthly', new Date());
+    $('regMonthlyAmort').value = sc.paymentAmount.toFixed(2);
+  }
+  $('regMonths').addEventListener('change', updateRegAmortPreview);
+  function updateCashInterestCalc() {
+    var principal = parseFloat($('cashPrincipal').value) || 0;
+    var rate = parseFloat($('cashInterestPercent').value) || 0;
+    var method = $('cashMethod').value;
+    var period = parseFloat($('cashLoanPeriod').value) || 0;
+    if (!(principal > 0)) { $('cashInterestHint').textContent = ''; $('cashMonthlyAmort').value = ''; return; }
+    if (method === 'interest_only') {
+      var monthly = r2(principal * rate / 100);
+      $('cashInterestHint').textContent = 'Open-ended — pay the interest (' + peso(monthly) + '/month) anytime, and the principal whenever you like. Shows on the Dashboard once a payment is due.';
+      $('cashMonthlyAmort').value = monthly ? monthly.toFixed(2) : '';
+      return;
+    }
+    var effMethod = method === 'none' ? 'flat' : 'diminishing';
+    var effRate = method === 'none' ? 0 : rate;
+    if (!(period > 0)) { $('cashInterestHint').textContent = 'Pick Months to Pay to see the schedule.'; $('cashMonthlyAmort').value = ''; return; }
+    var sc = computeFixedScheduleLoan(principal, effRate, effMethod, period, 'monthly', new Date());
+    var label = method === 'none' ? 'No interest' : 'Diminishing';
+    $('cashInterestHint').textContent = label + ' • ' + sc.numPayments + ' monthly payment(s) of ' + peso(sc.paymentAmount) + ' • Total interest: ' + peso(sc.totalInterest) + ' • Total repayment: ' + peso(sc.totalRepayment);
+    $('cashMonthlyAmort').value = sc.paymentAmount.toFixed(2);
+  }
+  ['cashPrincipal', 'cashInterestPercent', 'cashLoanPeriod'].forEach(function (id) { $(id).addEventListener('input', updateCashInterestCalc); $(id).addEventListener('change', updateCashInterestCalc); });
+
+  function saveDebt() {
+    var platform = $('platform').value, debtorName = $('debtorName').value.trim();
+    if (!debtorName) { setMsg('saveDebtMsg', 'Debtor name is required.'); return; }
+    var isCash = isCashPlatform(platform);
+    var dateReleased = dateOnly($('dateReleased').value) || new Date();
+    var row = {
+      debtor_name: debtorName, contact: $('contact').value.trim(), platform: platform,
+      notes: $('notes').value.trim(), status: 'Active', date_delivered: $('dateReleased').value || null
+    };
+    var instToInsert = [];
+
+    if (isCash) {
+      var principal = parseFloat($('cashPrincipal').value) || 0;
+      var rate = parseFloat($('cashInterestPercent').value) || 0;
+      var uiMethod = $('cashMethod').value;
+      var period = parseFloat($('cashLoanPeriod').value) || 0;
+      var dueDay = parseInt($('cashDueDay').value, 10) || 0;
+      if (!(principal > 0)) { setMsg('saveDebtMsg', 'Amount is required for a Cash loan.'); return; }
+      row.total_amount = principal;
+      row.item = '';
+      if (uiMethod === 'interest_only') {
+        row.date_added = applyDueDay(dateReleased, dueDay).toISOString();
+        row.interest_rate = rate;
+        row.interest_method = 'interest_only';
+        row.principal_balance = principal;
+      } else {
+        if (!(period > 0)) { setMsg('saveDebtMsg', 'Pick Months to Pay.'); return; }
+        var method = uiMethod === 'none' ? 'flat' : 'diminishing';
+        var effRate = uiMethod === 'none' ? 0 : rate;
+        row.date_added = dateReleased.toISOString();
+        row.interest_rate = effRate;
+        row.interest_method = method;
+        var sc = computeFixedScheduleLoan(principal, effRate, method, period, 'monthly', dateReleased);
+        row.loan_period_months = period;
+        row.schedule_frequency = 'monthly';
+        row.payment_per_schedule = sc.paymentAmount;
+        row.total_repayment = sc.totalRepayment;
+        row.principal_balance = 0;
+        var distributed = 0;
+        sc.dueDates.forEach(function (due, idx) {
+          var amt;
+          if (idx === sc.numPayments - 1) amt = r2(sc.totalRepayment - distributed);
+          else { amt = sc.paymentAmount; distributed = r2(distributed + amt); }
+          instToInsert.push({ debtor_name: debtorName, installment_no: String(idx + 1), amount_due: amt, due_date: applyDueDay(due, dueDay).toISOString().slice(0, 10), status: 'Pending' });
+        });
+      }
+    } else {
+      var validItems = itemRows.filter(function (r) { return r.name.trim() && parseFloat(r.price) > 0; });
+      var total = parseFloat($('totalAmount').value) || validItems.reduce(function (s, r) { return s + (parseFloat(r.price) || 0); }, 0);
+      var months = parseFloat($('regMonths').value) || 0;
+      var dueDay = parseInt($('regDueDay').value, 10) || 0;
+      if (validItems.length === 0) { setMsg('saveDebtMsg', 'Add at least one item with a name and price.'); return; }
+      if (!(total > 0)) { setMsg('saveDebtMsg', 'Items need a price.'); return; }
+      if (!(months > 0)) { setMsg('saveDebtMsg', 'Pick Months to Pay.'); return; }
+      row.date_added = dateReleased.toISOString();
+      row.item = validItems.map(function (r) { return r.name.trim() + ' (' + peso(r.price) + ')'; }).join(', ');
+      row.total_amount = total;
+      row.loan_period_months = months;
+      row.schedule_frequency = 'monthly';
+      var sc = computeFixedScheduleLoan(total, 0, 'flat', months, 'monthly', dateReleased);
+      row.payment_per_schedule = sc.paymentAmount;
+      row.total_repayment = sc.totalRepayment;
+      var distributed = 0;
+      sc.dueDates.forEach(function (due, idx) {
+        var amt = (idx === sc.numPayments - 1) ? r2(total - distributed) : sc.paymentAmount;
+        distributed = r2(distributed + amt);
+        instToInsert.push({ debtor_name: debtorName, installment_no: String(idx + 1), amount_due: amt, due_date: applyDueDay(due, dueDay).toISOString().slice(0, 10), status: 'Pending' });
+      });
+    }
+
+    setMsg('saveDebtMsg', 'Saving…', true);
+    sb.from('debts').insert(row).select().single().then(function (r) {
+      if (r.error) { setMsg('saveDebtMsg', r.error.message); return; }
+      var debtId = r.data.id;
+      if (instToInsert.length === 0) { setMsg('saveDebtMsg', 'Saved ✔', true); $('addLoanDlg').close(); loadAll(); return; }
+      instToInsert.forEach(function (x) { x.debt_id = debtId; });
+      sb.from('installments').insert(instToInsert).then(function (r2b) {
+        if (r2b.error) { setMsg('saveDebtMsg', 'Loan saved but installments failed: ' + r2b.error.message); return; }
+        setMsg('saveDebtMsg', 'Saved ✔', true); $('addLoanDlg').close(); loadAll();
+      });
+    });
+  }
+  function resetDebtForm() {
+    $('platform').value = 'Shopee'; $('debtorName').value = ''; $('contact').value = '';
+    $('totalAmount').value = ''; $('dateReleased').value = isoToday();
+    $('regMonths').value = '6'; $('regDueDay').value = ''; $('regMonthlyAmort').value = '';
+    $('cashPrincipal').value = ''; $('cashInterestPercent').value = '';
+    $('cashMethod').value = 'diminishing'; $('cashLoanPeriod').value = '6'; $('cashDueDay').value = ''; $('cashMonthlyAmort').value = '';
+    $('cashInterestHint').textContent = ''; $('notes').value = '';
+    itemRows = []; drawItemRows();
+    toggleCashFields(); toggleCashMethodFields();
+  }
+  drawItemRows(); toggleCashFields(); toggleCashMethodFields();
+
+  /* ---------- dashboard ---------- */
+  var REMINDER_DAYS_BEFORE = 3;
+  function dashboardCompute() {
+    var today = todayMidnight();
+    var soonCutoff = new Date(today); soonCutoff.setDate(soonCutoff.getDate() + REMINDER_DAYS_BEFORE);
+    var dateDeliveredByDebtId = {};
+    DEBTS.forEach(function (d) { if (d.date_delivered) dateDeliveredByDebtId[d.id] = d.date_delivered; });
+    var instOut = INSTALLMENTS.filter(function (i) { return i.installment_no !== 'Payment'; }).map(function (inst) {
+      var due = inst.due_date ? dateOnly(inst.due_date) : null;
+      var status = inst.status;
+      if (status === 'Pending' && due) {
+        if (due < today) status = 'Overdue'; else if (due <= soonCutoff) status = 'Due Soon';
+      }
+      return { instId: inst.id, debtId: inst.debt_id, debtorName: inst.debtor_name, amount: Number(inst.amount_due) || 0, dueDate: inst.due_date, status: status, amountPaid: inst.amount_paid, dateDelivered: dateDeliveredByDebtId[inst.debt_id] || '' };
+    });
+    var perDebtor = {};
+    instOut.forEach(function (inst) {
+      var name = inst.debtorName || '(no name)';
+      if (!perDebtor[name]) perDebtor[name] = { debtorName: name, totalOwed: 0, totalPaid: 0, overdueCount: 0, pendingCount: 0 };
+      if (inst.status === 'Paid') perDebtor[name].totalPaid += Number(inst.amountPaid) || inst.amount;
+      else { perDebtor[name].totalOwed += inst.amount; perDebtor[name].pendingCount++; if (inst.status === 'Overdue') perDebtor[name].overdueCount++; }
+    });
+    DEBTS.forEach(function (d) {
+      if (!d.interest_method || Number(d.loan_period_months) > 0 || d.status === 'Fully Paid' || Number(d.principal_balance) <= 0) return;
+      var name = d.debtor_name || '(no name)';
+      if (!perDebtor[name]) perDebtor[name] = { debtorName: name, totalOwed: 0, totalPaid: 0, overdueCount: 0, pendingCount: 0 };
+      perDebtor[name].totalOwed += Number(d.principal_balance) || 0;
+    });
+    var cashDue = legacyCashDueEntries();
+    cashDue.forEach(function (c) {
+      var name = c.debtorName || '(no name)';
+      if (!perDebtor[name]) perDebtor[name] = { debtorName: name, totalOwed: 0, totalPaid: 0, overdueCount: 0, pendingCount: 0 };
+      perDebtor[name].pendingCount++;
+      if (c.status === 'Overdue') perDebtor[name].overdueCount++;
+    });
+    return { instOut: instOut, perDebtor: Object.keys(perDebtor).map(function (k) { return perDebtor[k]; }), cashDue: cashDue };
+  }
+  // Legacy (open-ended) Cash loans have no installment rows, so their current
+  // month's obligation would otherwise be invisible on the Dashboard/Monthly —
+  // this surfaces it as a synthetic "due" entry when it's Due or Overdue.
+  function legacyCashDueEntries() {
+    var out = [];
+    DEBTS.forEach(function (d) {
+      if (!d.interest_method || Number(d.loan_period_months) > 0 || d.status === 'Fully Paid' || Number(d.principal_balance) <= 0) return;
+      var loan = buildLegacyCashLoan(d);
+      if (loan.monthStatus === 'Overdue' || loan.monthStatus === 'Due') {
+        out.push({ debtId: d.id, debtorName: d.debtor_name, amount: loan.monthStatus === 'Overdue' ? loan.arrearsAmount : loan.monthlyAmount, dueDate: loan.nextDueDate, status: loan.monthStatus });
+      }
+    });
+    return out;
+  }
+  function renderDashboard() {
+    var data = dashboardCompute();
+    var overdue = data.instOut.filter(function (i) { return i.status === 'Overdue'; });
+    var dueSoon = data.instOut.filter(function (i) { return i.status === 'Due Soon'; });
+    var overdueCash = data.cashDue.filter(function (c) { return c.status === 'Overdue'; });
+    var dueCash = data.cashDue.filter(function (c) { return c.status === 'Due'; });
+    var totalOwed = data.perDebtor.reduce(function (s, p) { return s + p.totalOwed; }, 0);
+    var totalPaid = data.perDebtor.reduce(function (s, p) { return s + p.totalPaid; }, 0);
+    $('statOverdue').textContent = overdue.length + overdueCash.length;
+    $('statDueSoon').textContent = dueSoon.length;
+    $('statTotalOwed').textContent = peso(totalOwed);
+    $('statTotalPaid').textContent = peso(totalPaid);
+    renderLoansMonitoring();
+  }
+  /* ---------- unified "Loans Monitoring" table (one row per loan) ---------- */
+  function getAllLoans() {
+    return DEBTS.map(function (d) {
+      var hasSchedule = INSTALLMENTS.some(function (i) { return i.debt_id === d.id && i.installment_no !== 'Payment'; });
+      return hasSchedule ? buildScheduleCashLoan(d) : buildLegacyCashLoan(d);
+    }).sort(function (a, b) {
+      var rank = { Overdue: 0, 'Due Soon': 1, Pending: 2, Due: 2, Paid: 2, 'Paid Ahead': 3, 'Fully Paid': 4 };
+      var ra = rank[loanDisplayStatus(a)], rb = rank[loanDisplayStatus(b)];
+      return ra - rb;
+    });
+  }
+  function loanDisplayStatus(loan) {
+    if (loan.loanType === 'schedule') {
+      if (loan.monthStatus === 'Fully Paid' || !loan.nextDueDate) return 'Fully Paid';
+      var due = dateOnly(loan.nextDueDate); var today = todayMidnight();
+      var soonCutoff = new Date(today); soonCutoff.setDate(soonCutoff.getDate() + REMINDER_DAYS_BEFORE);
+      if (due && due < today) return 'Overdue';
+      if (due && due <= soonCutoff) return 'Due Soon';
+      return 'Pending';
+    }
+    if (loan.monthStatus === 'Overdue') return 'Overdue';
+    if (loan.monthStatus === 'Due') return 'Due Soon';
+    if (loan.monthStatus === 'Paid Ahead') return 'Paid Ahead';
+    if (loan.monthStatus === 'Fully Paid') return 'Fully Paid';
+    return 'Pending';
+  }
+  function renderLoansRow(loan) {
+    var platform = loan.platform || 'Cash';
+    var isCash = isCashPlatform(platform);
+    var descriptor = isCash
+      ? (loan.interestMethod === 'interest_only' ? (loan.interestRate + '%/mo · interest only')
+        : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo · diminishing')))
+      : (loan.item || '');
+    var amortCell, amortSub;
+    if (loan.loanType === 'schedule') {
+      var paidCount = loan.schedule.filter(function (r) { return r.status === 'Paid'; }).length;
+      amortCell = peso(loan.paymentAmount);
+      amortSub = paidCount + ' of ' + loan.schedule.length + ' paid';
+    } else {
+      amortCell = peso(loan.monthlyAmount);
+      amortSub = 'open-ended';
+    }
+    var status = loanDisplayStatus(loan);
+    // For an open-ended (legacy) Cash loan, "nextDueDate" is the NEXT period's
+    // boundary even when the CURRENT/past period's interest is overdue — so an
+    // "Overdue" status can still carry a future-looking date. Show "Now" instead
+    // of that future date in that case, since arrears are payable immediately.
+    var dd = loan.nextDueDate ? (loan.nextDueDate instanceof Date ? loan.nextDueDate : dateOnly(loan.nextDueDate)) : null;
+    var nextDueText, daysSub = '';
+    if (loan.loanType === 'legacy' && status === 'Overdue') {
+      nextDueText = 'Now';
+    } else if (dd) {
+      nextDueText = fmtShort(dd);
+      var days = Math.round((dd.getTime() - todayMidnight().getTime()) / 86400000);
+      daysSub = days === 0 ? 'today' : (days > 0 ? ('in ' + days + ' day' + (days === 1 ? '' : 's')) : ((-days) + ' day' + (-days === 1 ? '' : 's') + ' overdue'));
+    } else {
+      nextDueText = '—';
+    }
+    var amountPaid = loan.loanType === 'schedule' ? loan.totalPaid : loan.payments.reduce(function (s, p) { return s + p.amountPaid; }, 0);
+    var balance = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
+    var totalSub = loan.loanType === 'schedule' ? loan.totalRepayment : loan.originalPrincipal;
+    var releasedDate = loan.loanType === 'schedule' ? loan.startDate : new Date(loan.dateAddedRaw);
+    var payBtn = status === 'Fully Paid' ? '' : '<button class="sm ib ok" data-pay="' + loan.debtId + '" title="Record a payment">💵 Pay</button>';
+    return '<tr>' +
+      '<td><b>' + esc(platform) + '</b><small>' + esc(loan.debtorName) + '</small>' + (descriptor ? '<small>' + esc(descriptor) + '</small>' : '') + '</td>' +
+      '<td>' + peso(loan.originalPrincipal) + '</td>' +
+      '<td>' + fmtShort(releasedDate) + '</td>' +
+      '<td>' + amortCell + '<small>' + amortSub + '</small></td>' +
+      '<td>' + nextDueText + (daysSub ? '<small>' + daysSub + '</small>' : '') + '</td>' +
+      '<td>' + peso(amountPaid) + '</td>' +
+      '<td>' + peso(balance) + '<small>total ' + peso(totalSub) + '</small></td>' +
+      '<td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td>' +
+      '<td class="act">' + payBtn +
+      '<button class="sm ib" data-sched="' + loan.debtId + '" title="Schedule">📅</button>' +
+      '<button class="sm ib" data-hist="' + loan.debtId + '" title="Payment history">🕐</button>' +
+      '<button class="sm ib" data-edit="' + loan.debtId + '" title="Edit">✏️</button>' +
+      '<button class="sm ib danger" data-del="' + loan.debtId + '" title="Delete">🗑️</button>' +
+      '</td></tr>';
+  }
+  var loansFilter = null; // null (all) | 'Overdue' | 'Due Soon'
+  function setLoansFilter(f) {
+    loansFilter = (f && loansFilter === f) ? null : f;
+    renderLoansMonitoring();
+    var panel = $('loansPanel'); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function renderLoansMonitoring() {
+    var loans = getAllLoans();
+    if (loansFilter) loans = loans.filter(function (l) { return loanDisplayStatus(l) === loansFilter; });
+    $('loansRows').innerHTML = loans.map(renderLoansRow).join('');
+    $('loansEmpty').textContent = loans.length ? '' : (loansFilter ? 'No "' + loansFilter + '" loans right now.' : 'No loans yet — click "+ Add loan" to add one.');
+    $('loansFilterTag').innerHTML = loansFilter ? ('· showing ' + esc(loansFilter) + ' only <a href="javascript:void(0)" onclick="setLoansFilter(null)" style="color:#fff;text-decoration:underline">(clear)</a>') : '';
+    document.querySelectorAll('.kpi').forEach(function (el) { el.classList.remove('kpi-active'); });
+    if (loansFilter === 'Overdue') $('kpiOverdue').classList.add('kpi-active');
+    if (loansFilter === 'Due Soon') $('kpiDueSoon').classList.add('kpi-active');
+  }
+  $('loansRows').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    var id = btn.getAttribute('data-pay') || btn.getAttribute('data-sched') || btn.getAttribute('data-hist') || btn.getAttribute('data-edit') || btn.getAttribute('data-del');
+    if (btn.hasAttribute('data-pay')) payLoanClick(id);
+    else if (btn.hasAttribute('data-sched')) viewScheduleClick(id);
+    else if (btn.hasAttribute('data-hist')) viewHistoryClick(id);
+    else if (btn.hasAttribute('data-edit')) editLoanClick(id);
+    else if (btn.hasAttribute('data-del')) deleteLoanClick(id);
+  });
+  function payLoanClick(debtId) {
+    var hasSchedule = INSTALLMENTS.some(function (i) { return i.debt_id === debtId && i.installment_no !== 'Payment'; });
+    if (hasSchedule) {
+      var unpaid = INSTALLMENTS.filter(function (i) { return i.debt_id === debtId && i.installment_no !== 'Payment' && i.status !== 'Paid'; })
+        .sort(function (a, b) { return new Date(a.due_date) - new Date(b.due_date); });
+      if (!unpaid.length) { alert('This loan is already fully paid.'); return; }
+      markInstallmentPaid(unpaid[0].id);
+    } else {
+      payCashLoanClick(debtId);
+    }
+  }
+  function openInfoDialog(title, bodyHtml) {
+    $('dlgTitle').textContent = title;
+    $('dlgBody').innerHTML = bodyHtml;
+    $('dlgMsg').textContent = '';
+    $('dlgCancel').style.display = 'none';
+    $('dlgSave').textContent = 'Close';
+    dlgSubmit = function () { return null; };
+    $('dlg').showModal();
+  }
+  function viewScheduleClick(debtId) {
+    var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
+    var hasSchedule = INSTALLMENTS.some(function (i) { return i.debt_id === debtId && i.installment_no !== 'Payment'; });
+    if (!hasSchedule) { openInfoDialog('Schedule — ' + d.debtor_name, '<div class="empty">Open-ended loan — no fixed schedule. Pay the principal anytime with the 💵 Pay button.</div>'); return; }
+    var loan = buildScheduleCashLoan(d);
+    var rows = loan.schedule.map(function (r) {
+      return '<tr><td>#' + esc(r.instNo) + ' — ' + fmtShort(r.dueDate) + '</td><td class="n">' + peso(r.amount) + '</td><td><span class="paid-toggle' + (r.status === 'Paid' ? ' is-paid' : '') + '" onclick="toggleSchedulePaidClick(\'' + r.instId + '\')">' + (r.status === 'Paid' ? 'Paid' : 'Pending') + '</span></td></tr>';
+    }).join('');
+    openInfoDialog('Schedule — ' + d.debtor_name, '<div class="scroll"><table><thead><tr><th>Installment</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
+  }
+  function viewHistoryClick(debtId) {
+    var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
+    var hasSchedule = INSTALLMENTS.some(function (i) { return i.debt_id === debtId && i.installment_no !== 'Payment'; });
+    var rows, emptyMsg;
+    if (hasSchedule) {
+      var paid = INSTALLMENTS.filter(function (i) { return i.debt_id === debtId && i.installment_no !== 'Payment' && i.status === 'Paid'; });
+      rows = paid.map(function (p) { return '<tr><td>' + fmtShort(p.date_paid) + '</td><td class="n">' + peso(p.amount_paid || p.amount_due) + '</td></tr>'; }).join('');
+      emptyMsg = 'No payments recorded yet.';
+    } else {
+      var payments = INSTALLMENTS.filter(function (i) { return i.debt_id === debtId && i.installment_no === 'Payment'; }).sort(function (a, b) { return new Date(b.date_paid) - new Date(a.date_paid); });
+      rows = payments.map(function (p) { return '<tr><td>' + fmtShort(p.date_paid) + '</td><td class="n">' + peso(p.amount_paid) + '</td><td><small>' + esc(p.remarks || '') + '</small></td></tr>'; }).join('');
+      emptyMsg = 'No payments yet.';
+    }
+    openInfoDialog('Payment History — ' + d.debtor_name, rows ? ('<div class="scroll"><table><thead><tr><th>Date</th><th class="n">Paid</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>') : ('<div class="empty">' + emptyMsg + '</div>'));
+  }
+  function editLoanClick(debtId) {
+    var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
+    var platforms = ['Shopee', 'Atome', 'Lazada', 'Philhealth (ATM)', 'Cash', 'Other'];
+    var platOpts = platforms.map(function (p) { return '<option' + (p === d.platform ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+    $('dlgTitle').textContent = 'Edit — ' + d.debtor_name;
+    $('dlgBody').innerHTML =
+      '<label>Platform</label><select id="f_platform" onchange="toggleEditItemField()">' + platOpts + '</select>' +
+      '<label>Debtor Name</label><input id="f_name" type="text" value="' + esc(d.debtor_name) + '">' +
+      '<label>Contact No.</label><input id="f_contact" type="text" value="' + esc(d.contact || '') + '">' +
+      '<div id="f_itemWrap"><label>Item / Particular</label><input id="f_item" type="text" value="' + esc(d.item || '') + '"></div>' +
+      '<label>Date Released / Received</label><input type="date" id="f_dateReleased" value="' + esc((d.date_delivered || '').slice(0, 10)) + '">' +
+      '<label>Amount (₱)</label><input id="f_amount" type="number" step="0.01" value="' + esc(d.total_amount != null ? d.total_amount : '') + '">' +
+      '<p class="msg" style="margin:-4px 0 6px">Changing the amount only relabels this loan — it does not recompute an already-generated payment schedule. For a different schedule, delete this loan and add it again.</p>' +
+      '<label>Notes</label><textarea id="f_notes">' + esc(d.notes || '') + '</textarea>';
+    $('dlgMsg').textContent = '';
+    $('dlgCancel').style.display = ''; $('dlgSave').textContent = 'Save';
+    toggleEditItemField();
+    dlgSubmit = function () {
+      var name = $('f_name').value.trim();
+      if (!name) return 'Debtor name is required.';
+      var platform = $('f_platform').value;
+      var isCash = isCashPlatform(platform);
+      var amountStr = $('f_amount').value;
+      var amount = amountStr === '' ? d.total_amount : parseFloat(amountStr);
+      return sb.from('debts').update({
+        debtor_name: name,
+        contact: $('f_contact').value.trim(),
+        platform: platform,
+        item: isCash ? '' : $('f_item').value.trim(),
+        date_delivered: $('f_dateReleased').value || null,
+        total_amount: amount,
+        notes: $('f_notes').value.trim()
+      }).eq('id', debtId).then(function (r) {
+        if (r.error) return r.error.message;
+        loadAll();
+        return null;
+      });
+    };
+    $('dlg').showModal();
+  }
+  function toggleEditItemField() {
+    var isCash = isCashPlatform($('f_platform').value);
+    $('f_itemWrap').style.display = isCash ? 'none' : '';
+  }
+  function deleteLoanClick(debtId) {
+    var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
+    $('dlgTitle').textContent = 'Delete loan — ' + d.debtor_name;
+    $('dlgBody').innerHTML = '<p class="msg err">This permanently deletes this loan and all its installment/payment records. This cannot be undone.</p>';
+    $('dlgMsg').textContent = '';
+    $('dlgCancel').style.display = ''; $('dlgSave').textContent = 'Delete';
+    dlgSubmit = function () {
+      return sb.from('installments').delete().eq('debt_id', debtId).then(function () {
+        return sb.from('debts').delete().eq('id', debtId).then(function (r) {
+          if (r.error) return r.error.message;
+          loadAll();
+          return null;
+        });
+      });
+    };
+    $('dlg').showModal();
+  }
+  function markInstallmentPaid(instId) {
+    var inst = INSTALLMENTS.filter(function (i) { return i.id === instId; })[0];
+    if (!inst) return;
+    sb.from('installments').update({ status: 'Paid', date_paid: isoToday(), amount_paid: inst.amount_due }).eq('id', instId).then(function (r) {
+      if (r.error) { alert(r.error.message); return; }
+      updateDebtStatusIfFullyPaid(inst.debt_id).then(loadAll);
+    });
+  }
+  function updateDebtStatusIfFullyPaid(debtId) {
+    return sb.from('installments').select('status').eq('debt_id', debtId).neq('installment_no', 'Payment').then(function (r) {
+      if (r.error || !r.data || !r.data.length) return;
+      var allPaid = r.data.every(function (x) { return x.status === 'Paid'; });
+      return sb.from('debts').update({ status: allPaid ? 'Fully Paid' : 'Active' }).eq('id', debtId);
+    });
+  }
+
+  /* ---------- debtors tab ---------- */
+  // Grouped PER PERSON: each debtor gets their own card listing every loan
+  // they have (Cash and/or item loans side by side). Click the month picker
+  // (the 📅 "Due in" field) to filter down to any month — this month, next
+  // month, or any other — or "All months" to clear it.
+  $('debtorsMonthPicker').value = isoToday().slice(0, 7);
+  $('debtorsMonthPicker').addEventListener('change', renderDebtors);
+  function clearDebtorsMonthFilter() { $('debtorsMonthPicker').value = ''; renderDebtors(); }
+  function loanDueInMonth(loan, year, month) {
+    var status = loanDisplayStatus(loan);
+    if (status === 'Fully Paid') return false;
+    if (status === 'Overdue') return true; // arrears are due now, regardless of which month is being viewed
+    var dd = loan.nextDueDate ? (loan.nextDueDate instanceof Date ? loan.nextDueDate : dateOnly(loan.nextDueDate)) : null;
+    if (!dd) return false;
+    return dd.getFullYear() === year && dd.getMonth() === month;
+  }
+  function renderDebtors() {
+    var monthVal = $('debtorsMonthPicker').value;
+    var loans = getAllLoans().slice();
+    var monthLabel = '';
+    if (monthVal) {
+      var parts = monthVal.split('-'); var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1;
+      loans = loans.filter(function (l) { return loanDueInMonth(l, y, m); });
+      monthLabel = new Date(y, m, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    }
+    var groups = {}, order = [];
+    loans.forEach(function (loan) {
+      var name = loan.debtorName || '(no name)';
+      if (!groups[name]) { groups[name] = []; order.push(name); }
+      groups[name].push(loan);
+    });
+    order.sort(function (a, b) { return a.localeCompare(b); });
+    if (!order.length) { $('debtorsBody').innerHTML = '<div class="empty">' + (monthVal ? ('No debts due in ' + monthLabel + '.') : 'No loans yet.') + '</div>'; return; }
+    var rank = { Overdue: 0, 'Due Soon': 1, Pending: 2, 'Paid Ahead': 3, 'Fully Paid': 4 };
+    $('debtorsBody').innerHTML = order.map(function (name) {
+      var list = groups[name].slice().sort(function (a, b) { return rank[loanDisplayStatus(a)] - rank[loanDisplayStatus(b)]; });
+      var totalOwed = list.reduce(function (s, loan) { return s + (loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance); }, 0);
+      var rows = list.map(function (loan) {
+        var platform = loan.platform || 'Cash';
+        var isCash = isCashPlatform(platform);
+        var particular = isCash
+          ? (platform + ' · ' + (loan.interestMethod === 'interest_only' ? 'interest only' : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo diminishing'))))
+          : (platform + (loan.item ? ' — ' + loan.item : ''));
+        var amount = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
+        var status = loanDisplayStatus(loan);
+        return '<tr><td>' + esc(particular) + '</td><td>' + peso(amount) + '</td><td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td></tr>';
+      }).join('');
+      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(name) + '</span><span>Owes ' + peso(totalOwed) + '</span></div><table><thead><tr><th>Particular</th><th>Amount</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }).join('');
+  }
+
+  /* ---------- monthly tab ---------- */
+  function renderMonthly() {
+    var byMonth = {};
+    INSTALLMENTS.filter(function (i) { return i.installment_no !== 'Payment' && i.due_date; }).forEach(function (inst) {
+      var mk = String(inst.due_date).slice(0, 7);
+      var name = inst.debtor_name || '(no name)';
+      if (!byMonth[mk]) byMonth[mk] = {};
+      if (!byMonth[mk][name]) byMonth[mk][name] = { debtorName: name, totalDue: 0, totalPaid: 0 };
+      var amt = Number(inst.amount_due) || 0;
+      byMonth[mk][name].totalDue += amt;
+      if (inst.status === 'Paid') byMonth[mk][name].totalPaid += Number(inst.amount_paid) || amt;
+    });
+    // Legacy (open-ended) Cash loans have no installment rows — fold their
+    // current/next obligation into the month it's due, so they show up here too.
+    legacyCashDueEntries().forEach(function (c) {
+      var mk = c.dueDate.getFullYear() + '-' + pad(c.dueDate.getMonth() + 1);
+      var name = c.debtorName || '(no name)';
+      if (!byMonth[mk]) byMonth[mk] = {};
+      if (!byMonth[mk][name]) byMonth[mk][name] = { debtorName: name, totalDue: 0, totalPaid: 0 };
+      byMonth[mk][name].totalDue += c.amount;
+    });
+    var monthKeys = Object.keys(byMonth).sort().reverse();
+    if (!monthKeys.length) { $('monthlyPanels').innerHTML = ''; $('monthlyEmpty').textContent = 'No installments yet.'; return; }
+    $('monthlyEmpty').textContent = '';
+    $('monthlyPanels').innerHTML = monthKeys.map(function (m) {
+      var perPerson = Object.keys(byMonth[m]).map(function (n) { var row = byMonth[m][n]; return { debtorName: row.debtorName, totalDue: row.totalDue, totalPaid: row.totalPaid, balance: row.totalDue - row.totalPaid }; }).sort(function (a, b) { return b.totalDue - a.totalDue; });
+      var label = new Date(m + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      var grandDue = perPerson.reduce(function (s, r) { return s + r.totalDue; }, 0);
+      var grandBal = perPerson.reduce(function (s, r) { return s + r.balance; }, 0);
+      var rows = perPerson.map(function (r) { return '<tr><td>' + esc(r.debtorName) + '</td><td class="n">' + peso(r.totalDue) + '</td><td class="n">' + peso(r.totalPaid) + '</td><td class="n">' + peso(r.balance) + '</td></tr>'; }).join('');
+      return '<div class="panel"><h3>🗓️ ' + label + '</h3><div class="body scroll"><table><thead><tr><th>Debtor</th><th class="n">Due</th><th class="n">Paid</th><th class="n">Balance</th></tr></thead><tbody>' + rows + '<tr style="background:#f6ece5;font-weight:800"><td>Total</td><td class="n">' + peso(grandDue) + '</td><td class="n"></td><td class="n">' + peso(grandBal) + '</td></tr></tbody></table></div></div>';
+    }).join('');
+  }
+
+  /* ---------- cash loans tab ---------- */
+  var cashLoanIndex = 0;
+  function computeCashLoanStatus(loan) {
+    if (loan.status === 'Fully Paid' || loan.principalBalance <= 0.004) {
+      return { monthStatus: 'Fully Paid', nextDueDate: '', paidAheadUntil: '', monthlyAmount: 0, arrearsAmount: 0 };
+    }
+    var start = new Date(loan.dateAddedRaw); start.setHours(0, 0, 0, 0);
+    var today = todayMidnight();
+    var rate = (Number(loan.interestRate) || 0) / 100;
+    var isFlat = loan.interestMethod === 'flat';
+    var paymentsSorted = (loan.payments || []).slice().sort(function (a, b) { return a.rawDate - b.rawDate; });
+    var runningBalance = loan.originalPrincipal, pIdx = 0;
+    function advanceBalanceThrough(boundaryTime) {
+      while (pIdx < paymentsSorted.length && paymentsSorted[pIdx].rawDate <= boundaryTime) {
+        runningBalance = Math.max(0, runningBalance - (paymentsSorted[pIdx].principalPortion || 0));
+        pIdx++;
+      }
+    }
+    var cumulativeAccrued = 0;
+    var boundary = addMonthsClamped(start, 1);
+    while (boundary.getTime() <= today.getTime()) {
+      var base = isFlat ? loan.originalPrincipal : runningBalance;
+      cumulativeAccrued += base * rate;
+      advanceBalanceThrough(boundary.getTime());
+      boundary = addMonthsClamped(boundary, 1);
+    }
+    var nextDueDate = boundary;
+    var cumulativePaidInterest = paymentsSorted.reduce(function (s, p) { return s + (p.interestPortion || 0); }, 0);
+    var currentMonthlyAmount = r2((isFlat ? loan.originalPrincipal : runningBalance) * rate);
+    if (currentMonthlyAmount <= 0) return { monthStatus: 'Paid', nextDueDate: nextDueDate, paidAheadUntil: '', monthlyAmount: 0, arrearsAmount: 0 };
+    var diff = r2(cumulativePaidInterest - cumulativeAccrued);
+    if (diff < -0.01) return { monthStatus: 'Overdue', nextDueDate: nextDueDate, paidAheadUntil: '', monthlyAmount: currentMonthlyAmount, arrearsAmount: r2(Math.abs(diff)) };
+    var monthsAhead = Math.floor(diff / currentMonthlyAmount);
+    if (monthsAhead <= 0) return { monthStatus: 'Due', nextDueDate: nextDueDate, paidAheadUntil: '', monthlyAmount: currentMonthlyAmount, arrearsAmount: 0 };
+    if (monthsAhead === 1) return { monthStatus: 'Paid', nextDueDate: nextDueDate, paidAheadUntil: '', monthlyAmount: currentMonthlyAmount, arrearsAmount: 0 };
+    var aheadDate = nextDueDate;
+    for (var k = 0; k < monthsAhead - 1; k++) aheadDate = addMonthsClamped(aheadDate, 1);
+    return { monthStatus: 'Paid Ahead', nextDueDate: nextDueDate, paidAheadUntil: aheadDate, monthlyAmount: currentMonthlyAmount, arrearsAmount: 0 };
+  }
+  function buildLegacyCashLoan(d) {
+    var payments = INSTALLMENTS.filter(function (i) { return i.debt_id === d.id && i.installment_no === 'Payment'; })
+      .map(function (i) { return { date: i.date_paid, rawDate: i.date_paid ? new Date(i.date_paid).getTime() : 0, amountPaid: Number(i.amount_paid) || 0, interestPortion: Number(i.interest_portion) || 0, principalPortion: Number(i.principal_portion) || 0, remarks: i.remarks || '' }; })
+      .sort(function (a, b) { return b.rawDate - a.rawDate; });
+    var loan = {
+      loanType: 'legacy', debtId: d.id, debtorName: d.debtor_name, notes: d.notes, platform: d.platform,
+      dateAddedRaw: d.date_added ? new Date(d.date_added).getTime() : 0,
+      originalPrincipal: Number(d.total_amount) || 0, interestRate: Number(d.interest_rate) || 0, interestMethod: d.interest_method,
+      principalBalance: Number(d.principal_balance) || 0, status: d.status, payments: payments
+    };
+    var m = computeCashLoanStatus(loan);
+    loan.monthStatus = m.monthStatus; loan.nextDueDate = m.nextDueDate; loan.paidAheadUntil = m.paidAheadUntil; loan.monthlyAmount = m.monthlyAmount; loan.arrearsAmount = m.arrearsAmount;
+    return loan;
+  }
+  function buildScheduleCashLoan(d) {
+    var schedule = INSTALLMENTS.filter(function (i) { return i.debt_id === d.id && i.installment_no !== 'Payment'; })
+      .map(function (i) { return { instId: i.id, instNo: i.installment_no, amount: Number(i.amount_due) || 0, dueDate: i.due_date, rawDueDate: i.due_date ? new Date(i.due_date).getTime() : 0, status: i.status, amountPaid: Number(i.amount_paid) || 0 }; })
+      .sort(function (a, b) { return a.rawDueDate - b.rawDueDate; });
+    var totalPaid = schedule.reduce(function (s, r) { return s + (r.status === 'Paid' ? (r.amountPaid || r.amount) : 0); }, 0);
+    var totalRepayment = Number(d.total_repayment) || 0;
+    var loanBalance = Math.max(0, r2(totalRepayment - totalPaid));
+    var today = todayMidnight();
+    var unpaid = schedule.filter(function (r) { return r.status !== 'Paid'; });
+    var monthStatus = 'Paid', nextDueDate = '', nextDueAmount = 0;
+    if (unpaid.length) {
+      var next = unpaid[0]; nextDueDate = next.dueDate; nextDueAmount = next.amount;
+      var dm = new Date(next.rawDueDate); dm.setHours(0, 0, 0, 0);
+      monthStatus = dm.getTime() < today.getTime() ? 'Overdue' : 'Due';
+    }
+    var isFullyPaid = loanBalance <= 0.004;
+    return {
+      loanType: 'schedule', debtId: d.id, debtorName: d.debtor_name, notes: d.notes, platform: d.platform, item: d.item, startDate: d.date_added,
+      originalPrincipal: Number(d.total_amount) || 0, interestRate: Number(d.interest_rate) || 0, interestMethod: d.interest_method,
+      loanPeriodMonths: Number(d.loan_period_months) || 0, scheduleFrequency: d.schedule_frequency || '',
+      paymentAmount: Number(d.payment_per_schedule) || 0, totalRepayment: totalRepayment, totalPaid: r2(totalPaid), loanBalance: loanBalance,
+      status: isFullyPaid ? 'Fully Paid' : (d.status || 'Active'), monthStatus: isFullyPaid ? 'Fully Paid' : monthStatus,
+      nextDueDate: nextDueDate, nextDueAmount: nextDueAmount, schedule: schedule
+    };
+  }
+  function getCashLoans() {
+    return DEBTS.filter(function (d) { return d.interest_method; })
+      .map(function (d) { return (Number(d.loan_period_months) > 0) ? buildScheduleCashLoan(d) : buildLegacyCashLoan(d); })
+      .sort(function (a, b) { return (a.status === b.status) ? 0 : (a.status === 'Fully Paid' ? 1 : -1); });
+  }
+  function renderCashLoans() {
+    var loans = getCashLoans();
+    if (!loans.length) { $('cashLoansBody').innerHTML = '<div class="empty">No Cash loans yet — add one from "New Debt" with Platform = Cash.</div>'; return; }
+    if (cashLoanIndex >= loans.length) cashLoanIndex = loans.length - 1;
+    if (cashLoanIndex < 0) cashLoanIndex = 0;
+    var loan = loans[cashLoanIndex];
+    var nav = '<div class="cash-carousel-nav"><button ' + (cashLoanIndex === 0 ? 'disabled' : '') + ' onclick="cashLoanNav(-1)">◀</button><b>' + esc(loan.debtorName) + ' (' + (cashLoanIndex + 1) + ' of ' + loans.length + ')</b><button ' + (cashLoanIndex === loans.length - 1 ? 'disabled' : '') + ' onclick="cashLoanNav(1)">▶</button></div>';
+    $('cashLoansBody').innerHTML = nav + (loan.loanType === 'schedule' ? renderScheduleCashLoanCard(loan) : renderLegacyCashLoanCard(loan));
+  }
+  function cashLoanNav(delta) { cashLoanIndex += delta; renderCashLoans(); }
+  function renderScheduleCashLoanCard(loan) {
+    var grid = '<div class="cash-summary-grid">' +
+      '<div class="cash-summary-row"><span>Start Date</span><b>' + fmtShort(loan.startDate) + '</b></div>' +
+      '<div class="cash-summary-row"><span>Loan Amount</span><b>' + peso(loan.originalPrincipal) + '</b></div>' +
+      '<div class="cash-summary-row"><span>Loan Period</span><b>' + loan.loanPeriodMonths + ' mo(s)</b></div>' +
+      '<div class="cash-summary-row"><span>Schedule</span><b>' + (loan.scheduleFrequency === 'biweekly' ? 'Bi-weekly' : 'Monthly') + ' (' + loan.interestMethod + ')</b></div>' +
+      '<div class="cash-summary-row"><span>Payment/Sched</span><b>' + peso(loan.paymentAmount) + '</b></div>' +
+      '<div class="cash-summary-row"><span>Total Paid</span><b>' + peso(loan.totalPaid) + '</b></div>' +
+      '<div class="cash-summary-row"><span>Loan Balance</span><b>' + peso(loan.loanBalance) + '</b></div>' +
+      '</div>';
+    var statusLine = '';
+    if (loan.monthStatus === 'Overdue') statusLine = '<div class="msg err">Overdue: ' + peso(loan.nextDueAmount) + ' was due ' + fmtShort(loan.nextDueDate) + '</div>';
+    else if (loan.monthStatus === 'Due') statusLine = '<div class="msg">Next due: ' + peso(loan.nextDueAmount) + ' on ' + fmtShort(loan.nextDueDate) + '</div>';
+    var rows = loan.schedule.map(function (r) {
+      return '<tr><td>#' + esc(r.instNo) + ' — ' + fmtShort(r.dueDate) + '</td><td class="n">' + peso(r.amount) + '</td><td><span class="paid-toggle' + (r.status === 'Paid' ? ' is-paid' : '') + '" onclick="toggleSchedulePaidClick(\'' + r.instId + '\')">' + (r.status === 'Paid' ? 'Paid' : '') + '</span></td></tr>';
+    }).join('');
+    return grid + statusLine + '<div class="scroll"><table><thead><tr><th>Schedule</th><th class="n">Amount</th><th>Paid</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+  function renderLegacyCashLoanCard(loan) {
+    var grid = '<div class="cash-summary-grid">' +
+      '<div class="cash-summary-row"><span>Original Principal</span><b>' + peso(loan.originalPrincipal) + '</b></div>' +
+      '<div class="cash-summary-row"><span>Interest</span><b>' + loan.interestRate + '%/mo · ' + loan.interestMethod + '</b></div>' +
+      '<div class="cash-summary-row"><span>Balance</span><b>' + peso(loan.principalBalance) + '</b></div>' +
+      '<div class="cash-summary-row"><span>Status</span><b><span class="pill s-' + loan.status.replace(' ', '') + '">' + loan.status + '</span></b></div>' +
+      '</div>';
+    var statusLine = '';
+    if (loan.monthStatus === 'Overdue') statusLine = '<div class="msg err">Overdue: ' + peso(loan.arrearsAmount) + ' unpaid interest (due was ' + fmtShort(loan.nextDueDate) + ')</div>';
+    else if (loan.monthStatus === 'Paid Ahead') statusLine = '<div class="msg ok">Paid ahead — covered until ' + fmtShort(loan.paidAheadUntil) + ' (' + peso(loan.monthlyAmount) + '/month)</div>';
+    else if (loan.monthStatus === 'Due') statusLine = '<div class="msg">This month\u2019s due: ' + peso(loan.monthlyAmount) + ' by ' + fmtShort(loan.nextDueDate) + '</div>';
+    else if (loan.monthStatus === 'Paid') statusLine = '<div class="msg ok">Next due: ' + peso(loan.monthlyAmount) + ' on ' + fmtShort(loan.nextDueDate) + '</div>';
+    var payBtn = loan.status !== 'Fully Paid' ? '<div class="acts" style="justify-content:flex-start"><button class="sm primary" onclick="payCashLoanClick(\'' + loan.debtId + '\')">💵 Record Payment</button></div>' : '';
+    var histRows = loan.payments.map(function (p) { return '<tr><td>' + fmtShort(p.date) + '</td><td class="n">' + peso(p.amountPaid) + '</td><td><small>' + esc(p.remarks) + '</small></td></tr>'; }).join('');
+    var hist = loan.payments.length ? '<div class="scroll"><table><thead><tr><th>Date</th><th class="n">Paid</th><th>Breakdown</th></tr></thead><tbody>' + histRows + '</tbody></table></div>' : '<div class="empty">No payments yet.</div>';
+    return grid + statusLine + payBtn + hist;
+  }
+  function toggleSchedulePaidClick(instId) {
+    var inst = INSTALLMENTS.filter(function (i) { return i.id === instId; })[0];
+    if (!inst) return;
+    var isPaid = inst.status === 'Paid';
+    var upd = isPaid ? { status: 'Pending', date_paid: null, amount_paid: null } : { status: 'Paid', date_paid: isoToday(), amount_paid: inst.amount_due };
+    sb.from('installments').update(upd).eq('id', instId).then(function (r) {
+      if (r.error) { alert(r.error.message); return; }
+      updateDebtStatusIfFullyPaid(inst.debt_id).then(loadAll);
+    });
+  }
+  function payCashLoanClick(debtId) {
+    var loan = buildLegacyCashLoan(DEBTS.filter(function (d) { return d.id === debtId; })[0]);
+    $('dlgTitle').textContent = 'Record payment — ' + loan.debtorName;
+    $('dlgBody').innerHTML = '<label>Amount Paid (₱)</label><input id="f_amt" type="number" min="0" step="0.01" placeholder="Balance ' + peso(loan.principalBalance) + '">';
+    $('dlgMsg').textContent = '';
+    $('dlgCancel').style.display = ''; $('dlgSave').textContent = 'Save';
+    dlgSubmit = function () {
+      var amt = parseFloat($('f_amt').value);
+      if (!(amt > 0)) return 'Enter a valid amount.';
+      return recordCashPayment(debtId, amt);
+    };
+    $('dlg').showModal();
+  }
+  function recordCashPayment(debtId, amountPaid) {
+    var d = DEBTS.filter(function (x) { return x.id === debtId; })[0];
+    if (!d) return Promise.resolve('Loan not found.');
+    var method = d.interest_method || 'diminishing', rate = Number(d.interest_rate) || 0;
+    var originalPrincipal = Number(d.total_amount) || 0, currentBalance = Number(d.principal_balance) || 0;
+    if (currentBalance <= 0) return Promise.resolve('This loan is already fully paid.');
+    var baseForInterest = method === 'flat' ? originalPrincipal : currentBalance;
+    var interestDue = r2(baseForInterest * (rate / 100));
+    var interestPortion = Math.min(amountPaid, interestDue);
+    var principalPortion = r2(amountPaid - interestPortion);
+    var newBalance = r2(currentBalance - principalPortion); if (newBalance < 0) newBalance = 0;
+    var fullyPaid = newBalance <= 0.004;
+    var remarks = 'Interest: \u20b1' + interestPortion.toFixed(2) + ', Principal: \u20b1' + principalPortion.toFixed(2) + ', Balance after: \u20b1' + newBalance.toFixed(2);
+    return sb.from('debts').update({ principal_balance: newBalance, status: fullyPaid ? 'Fully Paid' : 'Active' }).eq('id', debtId).then(function (r) {
+      if (r.error) return r.error.message;
+      return sb.from('installments').insert({ debt_id: debtId, debtor_name: d.debtor_name, installment_no: 'Payment', status: 'Paid', date_paid: isoToday(), amount_paid: amountPaid, remarks: remarks, interest_portion: interestPortion, principal_portion: principalPortion }).then(function (r2b) {
+        if (r2b.error) return r2b.error.message;
+        loadAll();
+        return null;
+      });
+    });
+  }
+
+  /* ---------- generic dialog ---------- */
+  var dlgSubmit = null;
+  $('dlgCancel').onclick = function () { $('dlg').close(); };
+  $('dlgForm').onsubmit = function (e) {
+    e.preventDefault(); if (!dlgSubmit) return;
+    $('dlgSave').disabled = true;
+    Promise.resolve(dlgSubmit()).then(function (err) {
+      $('dlgSave').disabled = false;
+      if (err) { $('dlgMsg').textContent = err; return; }
+      $('dlg').close();
+    });
+  };
+
+  init();
+</script>
+</body>
+</html>
