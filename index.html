@@ -100,6 +100,9 @@
   .inst-row button{flex:0 0 auto}
   .debtor-group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
   .debtor-group .dg-head{background:#f6ece5;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--navy2);font-size:14px}
+  .debtor-group .dg-month{background:#fdeec3;padding:5px 12px;font-size:12.5px;color:#7a4a05;font-weight:700;border-top:1px solid var(--line)}
+  .debtor-group .dg-month b{font-size:14px}
+  .debtor-group td small{color:var(--mut);font-size:11px;font-weight:600}
   .debtor-group table{margin:0;table-layout:fixed}
   .debtor-group th:nth-child(1),.debtor-group td:nth-child(1){width:55%;overflow-wrap:anywhere}
   .debtor-group th:nth-child(2),.debtor-group td:nth-child(2){width:22%}
@@ -267,7 +270,11 @@
   function isoToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function r2(x) { return Math.round(x * 100) / 100; }
   function todayMidnight() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
-  function dateOnly(s) { if (!s) return null; var d = new Date(s + 'T00:00:00'); return isNaN(d.getTime()) ? null : d; }
+  function dateOnly(s) {
+    if (!s) return null;
+    if (s instanceof Date) { var dd = new Date(s.getFullYear(), s.getMonth(), s.getDate()); return isNaN(dd.getTime()) ? null : dd; }
+    var d = new Date(s + 'T00:00:00'); return isNaN(d.getTime()) ? null : d;
+  }
   function fmtShort(d) {
     if (!d) return '—';
     var x;
@@ -667,17 +674,23 @@
       return ra - rb;
     });
   }
+  // True only when dueDate falls within REMINDER_DAYS_BEFORE days from today
+  // (today included) — the actual "Due Soon" window, regardless of loan type.
+  function dueWithinReminderWindow(dueDate) {
+    if (!dueDate) return false;
+    var due = dateOnly(dueDate); var today = todayMidnight();
+    var soonCutoff = new Date(today); soonCutoff.setDate(soonCutoff.getDate() + REMINDER_DAYS_BEFORE);
+    return due <= soonCutoff;
+  }
   function loanDisplayStatus(loan) {
     if (loan.loanType === 'schedule') {
       if (loan.monthStatus === 'Fully Paid' || !loan.nextDueDate) return 'Fully Paid';
       var due = dateOnly(loan.nextDueDate); var today = todayMidnight();
-      var soonCutoff = new Date(today); soonCutoff.setDate(soonCutoff.getDate() + REMINDER_DAYS_BEFORE);
       if (due && due < today) return 'Overdue';
-      if (due && due <= soonCutoff) return 'Due Soon';
-      return 'Pending';
+      return dueWithinReminderWindow(loan.nextDueDate) ? 'Due Soon' : 'Pending';
     }
     if (loan.monthStatus === 'Overdue') return 'Overdue';
-    if (loan.monthStatus === 'Due') return 'Due Soon';
+    if (loan.monthStatus === 'Due') return dueWithinReminderWindow(loan.nextDueDate) ? 'Due Soon' : 'Pending';
     if (loan.monthStatus === 'Paid Ahead') return 'Paid Ahead';
     if (loan.monthStatus === 'Fully Paid') return 'Fully Paid';
     return 'Pending';
@@ -899,6 +912,12 @@
     if (!dd) return false;
     return dd.getFullYear() === year && dd.getMonth() === month;
   }
+  // "How much do they need to pay to be caught up right now" for one loan —
+  // used for the per-debtor monthly breakdown total below.
+  function loanAmountDueNow(loan) {
+    if (loan.loanType === 'schedule') return loan.nextDueAmount || loan.paymentAmount || 0;
+    return loan.monthStatus === 'Overdue' ? (loan.arrearsAmount || 0) : (loan.monthlyAmount || 0);
+  }
   function renderDebtors() {
     var monthVal = $('debtorsMonthPicker').value;
     var loans = getAllLoans().slice();
@@ -920,6 +939,7 @@
     $('debtorsBody').innerHTML = order.map(function (name) {
       var list = groups[name].slice().sort(function (a, b) { return rank[loanDisplayStatus(a)] - rank[loanDisplayStatus(b)]; });
       var totalOwed = list.reduce(function (s, loan) { return s + (loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance); }, 0);
+      var monthDueTotal = list.reduce(function (s, loan) { return s + loanAmountDueNow(loan); }, 0);
       var rows = list.map(function (loan) {
         var platform = loan.platform || 'Cash';
         var isCash = isCashPlatform(platform);
@@ -928,9 +948,11 @@
           : (platform + (loan.item ? ' — ' + loan.item : ''));
         var amount = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
         var status = loanDisplayStatus(loan);
-        return '<tr><td>' + esc(particular) + '</td><td>' + peso(amount) + '</td><td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td></tr>';
+        var dueNow = monthVal ? ('<small>' + peso(loanAmountDueNow(loan)) + ' due this month</small>') : '';
+        return '<tr><td>' + esc(particular) + '</td><td>' + peso(amount) + dueNow + '</td><td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td></tr>';
       }).join('');
-      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(name) + '</span><span>Owes ' + peso(totalOwed) + '</span></div><table><thead><tr><th>Particular</th><th>Amount</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      var monthBreakdown = monthVal ? ('<div class="dg-month">Payable for ' + esc(monthLabel) + ': <b>' + peso(monthDueTotal) + '</b></div>') : '';
+      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(name) + '</span><span>Owes ' + peso(totalOwed) + '</span></div>' + monthBreakdown + '<table><thead><tr><th>Particular</th><th>Amount</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }).join('');
   }
 
