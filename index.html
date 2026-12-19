@@ -104,6 +104,8 @@
   .debtor-group .dg-month-inline{font-size:12px;font-weight:700;color:#7a4a05;margin-top:2px}
   .debtor-group .dg-month-inline b{font-size:13px}
   .debtor-group table{margin:0;table-layout:fixed}
+  .debtor-group table.loans-grouped-table{min-width:700px}
+  @media(max-width:700px){.debtor-group table{min-width:480px}}
   .debtor-group td:first-child{overflow-wrap:anywhere}
 </style>
 </head>
@@ -203,7 +205,13 @@
         <option value="none">No interest</option>
       </select>
 
-      <div id="cashRateField"><label>Interest (%) per month</label><input type="number" id="cashInterestPercent" min="0" step="0.01" placeholder="0"></div>
+      <div id="cashInterestModeWrap" style="display:none">
+        <label style="display:flex;gap:16px;align-items:center;font-weight:600;font-size:11px;color:var(--mut);text-transform:none;margin:-4px 0 6px">
+          <span style="display:flex;align-items:center;gap:4px"><input type="radio" name="cashInterestMode" value="percent" id="cashInterestModePercent" checked onchange="toggleCashInterestMode()" style="width:auto"> % per month</span>
+          <span style="display:flex;align-items:center;gap:4px"><input type="radio" name="cashInterestMode" value="fixed" id="cashInterestModeFixed" onchange="toggleCashInterestMode()" style="width:auto"> Fixed ₱ amount</span>
+        </label>
+      </div>
+      <div id="cashRateField"><label id="cashRateLabel">Interest (%) per month</label><input type="number" id="cashInterestPercent" min="0" step="0.01" placeholder="0"></div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <div id="cashMonthsWrap" style="flex:1;min-width:140px"><label style="margin-top:8px">Months to Pay</label><select id="cashLoanPeriod"></select></div>
@@ -472,6 +480,14 @@
     var method = $('cashMethod').value;
     $('cashRateField').style.display = method === 'none' ? 'none' : '';
     $('cashMonthsWrap').style.display = method === 'interest_only' ? 'none' : '';
+    $('cashInterestModeWrap').style.display = method === 'interest_only' ? '' : 'none';
+    if (method !== 'interest_only' && $('cashInterestModeFixed').checked) { $('cashInterestModePercent').checked = true; toggleCashInterestMode(); }
+  }
+  function toggleCashInterestMode() {
+    var fixed = $('cashInterestModeFixed').checked;
+    $('cashRateLabel').textContent = fixed ? 'Monthly Amount (₱)' : 'Interest (%) per month';
+    $('cashInterestPercent').placeholder = fixed ? '0.00' : '0';
+    updateCashInterestCalc();
   }
   var itemRows = [];
   function addItemRow(name, price, debtor) {
@@ -523,8 +539,9 @@
     var period = parseFloat($('cashLoanPeriod').value) || 0;
     if (!(principal > 0)) { $('cashInterestHint').textContent = ''; $('cashMonthlyAmort').value = ''; return; }
     if (method === 'interest_only') {
-      var monthly = r2(principal * rate / 100);
-      $('cashInterestHint').textContent = 'Open-ended — pay the interest (' + peso(monthly) + '/month) anytime, and the principal whenever you like. Shows on the Dashboard once a payment is due.';
+      var fixedMode = $('cashInterestModeFixed').checked;
+      var monthly = fixedMode ? r2(rate) : r2(principal * rate / 100);
+      $('cashInterestHint').textContent = 'Open-ended — pay the interest (' + peso(monthly) + '/month) anytime, and the principal whenever you like. Shows on the Dashboard once a payment is due.' + (fixedMode && principal > 0 ? ' (equivalent to ' + (monthly / principal * 100).toFixed(2) + '%/month.)' : '');
       $('cashMonthlyAmort').value = monthly ? monthly.toFixed(2) : '';
       return;
     }
@@ -565,8 +582,10 @@
       row.total_amount = principal;
       row.item = '';
       if (uiMethod === 'interest_only') {
+        var fixedMode = $('cashInterestModeFixed').checked;
+        var ioEffRate = fixedMode ? (principal > 0 ? r2(rate / principal * 100) : 0) : rate;
         row.date_added = applyDueDay(dateReleased, dueDay).toISOString();
-        row.interest_rate = rate;
+        row.interest_rate = ioEffRate;
         row.interest_method = 'interest_only';
         row.principal_balance = principal;
       } else {
@@ -722,6 +741,7 @@
     $('regMonths').value = '6'; $('regDueDay').value = ''; $('regMonthlyAmort').value = '';
     $('cashPrincipal').value = ''; $('cashInterestPercent').value = '';
     $('cashMethod').value = 'diminishing'; $('cashLoanPeriod').value = '6'; $('cashDueDay').value = ''; $('cashMonthlyAmort').value = '';
+    $('cashInterestModePercent').checked = true; $('cashRateLabel').textContent = 'Interest (%) per month'; $('cashInterestPercent').placeholder = '0';
     $('cashInterestHint').textContent = ''; $('notes').value = '';
     $('sameDebtorAll').checked = true;
     itemRows = []; drawItemRows();
@@ -916,7 +936,7 @@
       var monthTotal = monthVal ? list.reduce(function (s, loan) { return s + loanAmountDueNow(loan); }, 0) : 0;
       var rows = list.map(function (loan) { return renderLoansRow(loan, !!monthVal); }).join('');
       var monthLine = monthVal ? ('<div class="dg-month-inline">Amount Due: <b>' + peso(monthTotal) + '</b></div>') : '';
-      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(platform) + ' <span style="font-weight:600;font-size:12px;color:var(--mut)">(' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ')</span></span><span class="dg-right">Balance ' + peso(total) + monthLine + '</span></div><table class="loans-grouped-table">' + (monthVal ? colsMonth : colsPlain) + '<thead>' + (monthVal ? LOANS_TABLE_HEAD_MONTH : LOANS_TABLE_HEAD_PLAIN) + '</thead><tbody>' + rows + '</tbody></table></div>';
+      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(platform) + ' <span style="font-weight:600;font-size:12px;color:var(--mut)">(' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ')</span></span><span class="dg-right">Balance ' + peso(total) + monthLine + '</span></div><div class="scroll"><table class="loans-grouped-table">' + (monthVal ? colsMonth : colsPlain) + '<thead>' + (monthVal ? LOANS_TABLE_HEAD_MONTH : LOANS_TABLE_HEAD_PLAIN) + '</thead><tbody>' + rows + '</tbody></table></div></div>';
     }).join('');
     $('loansEmpty').textContent = loans.length ? '' : (loansFilter ? 'No "' + loansFilter + '" loans right now.' : (monthVal ? 'No loans due in ' + monthLabel + '.' : 'No loans yet — click "+ Add loan" to add one.'));
     $('loansFilterTag').innerHTML = loansFilter ? ('· showing ' + esc(loansFilter) + ' only <a href="javascript:void(0)" onclick="setLoansFilter(null)" style="color:#fff;text-decoration:underline">(clear)</a>') : '';
@@ -1125,7 +1145,7 @@
       var headCells = monthVal
         ? '<th>Particular</th><th>Amount</th><th>Monthly</th><th>Status</th>'
         : '<th>Particular</th><th>Amount</th><th>Status</th>';
-      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(name) + '</span><span class="dg-right">Owes ' + peso(totalOwed) + monthBreakdown + '</span></div><table>' + cols + '<thead><tr>' + headCells + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(name) + '</span><span class="dg-right">Owes ' + peso(totalOwed) + monthBreakdown + '</span></div><div class="scroll"><table>' + cols + '<thead><tr>' + headCells + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     }).join('');
   }
 
