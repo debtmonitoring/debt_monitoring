@@ -155,6 +155,10 @@
 
     <label>Platform</label>
     <select id="platform"><option>Shopee</option><option>Atome</option><option>Lazada</option><option>Philhealth (ATM)</option><option>Cash</option><option>Other</option></select>
+    <div id="platformOtherWrap" style="display:none">
+      <label>Please specify</label>
+      <input type="text" id="platformOther" placeholder="e.g. GCash, PayMaya, Globe">
+    </div>
 
     <label>Debtor Name</label>
     <input type="text" id="debtorName" list="debtorNames" placeholder="e.g. Jopay">
@@ -165,7 +169,13 @@
 
     <div id="itemField">
       <label>Items &amp; Prices</label>
-      <div id="itemsContainer"></div>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;margin:-4px 0 6px">
+        <input type="checkbox" id="sameDebtorAll" checked onchange="drawItemRows()" style="width:auto;flex:none"> Same debtor para sa tanan nga item
+      </label>
+      <table style="margin-bottom:6px">
+        <thead><tr><th>Item</th><th style="width:100px">Price</th><th id="itemsDebtorHead" style="display:none">Debtor</th><th style="width:34px"></th></tr></thead>
+        <tbody id="itemsContainer"></tbody>
+      </table>
       <button class="sm secondary" type="button" onclick="addItemRow()">+ Add Item</button>
       <div id="itemsSumHint" class="msg" style="margin-top:6px"></div>
 
@@ -442,10 +452,14 @@
   // fields (no itemized Items & Prices) — they're just different Platform labels.
   function isCashPlatform(p) { return p === 'Cash' || p === 'Philhealth (ATM)'; }
   $('platform').addEventListener('change', toggleCashFields);
+  $('platform').addEventListener('change', togglePlatformOther);
   function toggleCashFields() {
     var isCash = isCashPlatform($('platform').value);
     $('itemField').style.display = isCash ? 'none' : '';
     $('cashInterestFields').style.display = isCash ? '' : 'none';
+  }
+  function togglePlatformOther() {
+    $('platformOtherWrap').style.display = $('platform').value === 'Other' ? '' : 'none';
   }
   function toggleCashMethodFields() {
     var method = $('cashMethod').value;
@@ -453,22 +467,27 @@
     $('cashMonthsWrap').style.display = method === 'interest_only' ? 'none' : '';
   }
   var itemRows = [];
-  function addItemRow(name, price) {
-    itemRows.push({ name: name || '', price: price || '' });
+  function addItemRow(name, price, debtor) {
+    itemRows.push({ name: name || '', price: price || '', debtor: debtor || '' });
     drawItemRows();
   }
   function drawItemRows() {
+    var sameDebtor = $('sameDebtorAll').checked;
+    $('itemsDebtorHead').style.display = sameDebtor ? 'none' : '';
     $('itemsContainer').innerHTML = itemRows.map(function (r, i) {
-      return '<div class="inst-row"><input type="text" placeholder="Item name" data-id="' + i + '" data-f="n" value="' + esc(r.name) + '">' +
-        '<input type="number" min="0" step="0.01" placeholder="Price" data-id="' + i + '" data-f="p" value="' + esc(r.price) + '" style="max-width:120px">' +
-        '<button type="button" class="sm danger" data-irm="' + i + '">✕</button></div>';
+      return '<tr><td><input type="text" placeholder="Item name" data-id="' + i + '" data-f="n" value="' + esc(r.name) + '"></td>' +
+        '<td><input type="number" min="0" step="0.01" placeholder="Price" data-id="' + i + '" data-f="p" value="' + esc(r.price) + '"></td>' +
+        (sameDebtor ? '' : '<td><input type="text" placeholder="Debtor" list="debtorNames" data-id="' + i + '" data-f="d" value="' + esc(r.debtor || '') + '"></td>') +
+        '<td><button type="button" class="sm danger" data-irm="' + i + '">✕</button></td></tr>';
     }).join('');
     updateItemsTotal();
   }
   $('itemsContainer').addEventListener('input', function (e) {
     var id = e.target.getAttribute('data-id'), f = e.target.getAttribute('data-f');
     if (id === null) return;
-    if (f === 'p') itemRows[+id].price = e.target.value; else itemRows[+id].name = e.target.value;
+    if (f === 'p') itemRows[+id].price = e.target.value;
+    else if (f === 'd') itemRows[+id].debtor = e.target.value;
+    else itemRows[+id].name = e.target.value;
     updateItemsTotal();
   });
   $('itemsContainer').addEventListener('click', function (e) {
@@ -515,6 +534,11 @@
     var platform = $('platform').value, debtorName = $('debtorName').value.trim();
     if (!debtorName) { setMsg('saveDebtMsg', 'Debtor name is required.'); return; }
     var isCash = isCashPlatform(platform);
+    if (platform === 'Other') {
+      var specify = $('platformOther').value.trim();
+      if (!specify) { setMsg('saveDebtMsg', 'Please specify the platform.'); return; }
+      platform = specify;
+    }
     var dateReleased = dateOnly($('dateReleased').value) || new Date();
     var row = {
       debtor_name: debtorName, contact: $('contact').value.trim(), platform: platform,
@@ -559,26 +583,66 @@
       }
     } else {
       var validItems = itemRows.filter(function (r) { return r.name.trim() && parseFloat(r.price) > 0; });
-      var total = parseFloat($('totalAmount').value) || validItems.reduce(function (s, r) { return s + (parseFloat(r.price) || 0); }, 0);
       var months = parseFloat($('regMonths').value) || 0;
       var dueDay = parseInt($('regDueDay').value, 10) || 0;
       if (validItems.length === 0) { setMsg('saveDebtMsg', 'Add at least one item with a name and price.'); return; }
-      if (!(total > 0)) { setMsg('saveDebtMsg', 'Items need a price.'); return; }
       if (!(months > 0)) { setMsg('saveDebtMsg', 'Pick Months to Pay.'); return; }
-      row.date_added = dateReleased.toISOString();
-      row.item = validItems.map(function (r) { return r.name.trim() + ' (' + peso(r.price) + ')'; }).join(', ');
-      row.total_amount = total;
-      row.loan_period_months = months;
-      row.schedule_frequency = 'monthly';
-      var sc = computeFixedScheduleLoan(total, 0, 'flat', months, 'monthly', dateReleased);
-      row.payment_per_schedule = sc.paymentAmount;
-      row.total_repayment = sc.totalRepayment;
-      var distributed = 0;
-      sc.dueDates.forEach(function (due, idx) {
-        var amt = (idx === sc.numPayments - 1) ? r2(total - distributed) : sc.paymentAmount;
-        distributed = r2(distributed + amt);
-        instToInsert.push({ debtor_name: debtorName, installment_no: String(idx + 1), amount_due: amt, due_date: applyDueDay(due, dueDay).toISOString().slice(0, 10), status: 'Pending' });
+
+      var sameDebtor = $('sameDebtorAll').checked;
+      var groupsMap = {}, groupOrder = [];
+      if (sameDebtor) {
+        groupsMap[debtorName] = validItems; groupOrder.push(debtorName);
+      } else {
+        validItems.forEach(function (it) {
+          var who = (it.debtor || '').trim() || debtorName;
+          if (!groupsMap[who]) { groupsMap[who] = []; groupOrder.push(who); }
+          groupsMap[who].push(it);
+        });
+      }
+      var loanGroups = groupOrder.map(function (who) {
+        var items = groupsMap[who];
+        var total = items.reduce(function (s, r) { return s + (parseFloat(r.price) || 0); }, 0);
+        return { debtorName: who, items: items, total: total };
       });
+      if (loanGroups.some(function (g) { return !(g.total > 0); })) { setMsg('saveDebtMsg', 'Items need a price.'); return; }
+
+      setMsg('saveDebtMsg', 'Saving…', true);
+      var savedCount = 0, failMsgs = [];
+      (function saveNextGroup(i) {
+        if (i >= loanGroups.length) {
+          if (failMsgs.length) setMsg('saveDebtMsg', savedCount + ' of ' + loanGroups.length + ' loans saved. Problems: ' + failMsgs.join(' | '));
+          else { setMsg('saveDebtMsg', 'Saved ✔' + (loanGroups.length > 1 ? ' (' + loanGroups.length + ' loans)' : ''), true); $('addLoanDlg').close(); }
+          loadAll();
+          return;
+        }
+        var g = loanGroups[i];
+        var gRow = {
+          debtor_name: g.debtorName, contact: $('contact').value.trim(), platform: platform,
+          notes: $('notes').value.trim(), status: 'Active', date_delivered: $('dateReleased').value || null,
+          date_added: dateReleased.toISOString(),
+          item: g.items.map(function (r) { return r.name.trim() + ' (' + peso(r.price) + ')'; }).join(', '),
+          total_amount: g.total, loan_period_months: months, schedule_frequency: 'monthly'
+        };
+        var sc = computeFixedScheduleLoan(g.total, 0, 'flat', months, 'monthly', dateReleased);
+        gRow.payment_per_schedule = sc.paymentAmount; gRow.total_repayment = sc.totalRepayment;
+        var gInst = [], distributed = 0;
+        sc.dueDates.forEach(function (due, idx) {
+          var amt = (idx === sc.numPayments - 1) ? r2(g.total - distributed) : sc.paymentAmount;
+          distributed = r2(distributed + amt);
+          gInst.push({ debtor_name: g.debtorName, installment_no: String(idx + 1), amount_due: amt, due_date: applyDueDay(due, dueDay).toISOString().slice(0, 10), status: 'Pending' });
+        });
+        sb.from('debts').insert(gRow).select().single().then(function (r) {
+          if (r.error) { failMsgs.push(g.debtorName + ': ' + r.error.message); saveNextGroup(i + 1); return; }
+          var debtId = r.data.id;
+          gInst.forEach(function (x) { x.debt_id = debtId; });
+          sb.from('installments').insert(gInst).then(function (r2b) {
+            if (r2b.error) failMsgs.push(g.debtorName + ' installments: ' + r2b.error.message);
+            else savedCount++;
+            saveNextGroup(i + 1);
+          });
+        });
+      })(0);
+      return;
     }
 
     setMsg('saveDebtMsg', 'Saving…', true);
@@ -632,7 +696,7 @@
     if (d.notes && !$('notes').value.trim()) { $('notes').value = d.notes; }
     var isCash = isCashPlatform($('platform').value);
     if (Array.isArray(d.items) && d.items.length && !isCash) {
-      itemRows = d.items.filter(function (it) { return it && it.name; }).map(function (it) { return { name: it.name, price: it.price != null ? it.price : '' }; });
+      itemRows = d.items.filter(function (it) { return it && it.name; }).map(function (it) { return { name: it.name, price: it.price != null ? it.price : '', debtor: '' }; });
       drawItemRows();
       filled.push('Items & Prices');
     } else if (d.amount) {
@@ -648,8 +712,10 @@
     $('cashPrincipal').value = ''; $('cashInterestPercent').value = '';
     $('cashMethod').value = 'diminishing'; $('cashLoanPeriod').value = '6'; $('cashDueDay').value = ''; $('cashMonthlyAmort').value = '';
     $('cashInterestHint').textContent = ''; $('notes').value = '';
+    $('sameDebtorAll').checked = true;
     itemRows = []; drawItemRows();
     toggleCashFields(); toggleCashMethodFields();
+    $('platformOther').value = ''; togglePlatformOther();
     $('screenshotMsg').textContent = ''; $('screenshotBtn').disabled = false; $('screenshotBtn').textContent = '📷 Upload Screenshot (auto-fill)';
   }
   drawItemRows(); toggleCashFields(); toggleCashMethodFields();
@@ -904,10 +970,12 @@
   function editLoanClick(debtId) {
     var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
     var platforms = ['Shopee', 'Atome', 'Lazada', 'Philhealth (ATM)', 'Cash', 'Other'];
-    var platOpts = platforms.map(function (p) { return '<option' + (p === d.platform ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+    var isCustomPlatform = platforms.indexOf(d.platform) === -1;
+    var platOpts = platforms.map(function (p) { var sel = isCustomPlatform ? (p === 'Other') : (p === d.platform); return '<option' + (sel ? ' selected' : '') + '>' + p + '</option>'; }).join('');
     $('dlgTitle').textContent = 'Edit — ' + d.debtor_name;
     $('dlgBody').innerHTML =
       '<label>Platform</label><select id="f_platform" onchange="toggleEditItemField()">' + platOpts + '</select>' +
+      '<div id="f_platformOtherWrap"><label>Please specify</label><input id="f_platformOther" type="text" value="' + esc(isCustomPlatform ? d.platform : '') + '"></div>' +
       '<label>Debtor Name</label><input id="f_name" type="text" value="' + esc(d.debtor_name) + '">' +
       '<label>Contact No.</label><input id="f_contact" type="text" value="' + esc(d.contact || '') + '">' +
       '<div id="f_itemWrap"><label>Item / Particular</label><input id="f_item" type="text" value="' + esc(d.item || '') + '"></div>' +
@@ -923,6 +991,11 @@
       if (!name) return 'Debtor name is required.';
       var platform = $('f_platform').value;
       var isCash = isCashPlatform(platform);
+      if (platform === 'Other') {
+        var specify = $('f_platformOther').value.trim();
+        if (!specify) return 'Please specify the platform.';
+        platform = specify;
+      }
       var amountStr = $('f_amount').value;
       var amount = amountStr === '' ? d.total_amount : parseFloat(amountStr);
       return sb.from('debts').update({
@@ -944,6 +1017,7 @@
   function toggleEditItemField() {
     var isCash = isCashPlatform($('f_platform').value);
     $('f_itemWrap').style.display = isCash ? 'none' : '';
+    $('f_platformOtherWrap').style.display = $('f_platform').value === 'Other' ? '' : 'none';
   }
   function deleteLoanClick(debtId) {
     var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
