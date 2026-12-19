@@ -170,8 +170,7 @@
     <input type="text" id="contact" placeholder="09xx xxx xxxx">
 
     <div id="itemField">
-      <label>Items &amp; Prices</label>
-      <label style="display:flex;align-items:center;gap:5px;font-weight:600;font-size:11px;color:var(--mut);text-transform:none;margin:-4px 0 6px">
+      <label style="display:flex;align-items:center;gap:5px;font-weight:600;font-size:11px;color:var(--mut);text-transform:none;margin:10px 0 6px">
         <input type="checkbox" id="sameDebtorAll" checked onchange="drawItemRows()" style="width:auto;flex:none"> Same debtor for all items
       </label>
       <table style="margin-bottom:6px">
@@ -715,7 +714,7 @@
       if (isCash) { $('cashPrincipal').value = d.amount; updateCashInterestCalc(); filled.push('Amount'); }
       else if (!itemRows.length) { addItemRow(d.notes || 'Item', d.amount); filled.push('Amount'); }
     }
-    setMsg('screenshotMsg', filled.length ? ('Na-fill: ' + filled.join(', ') + ' — palihog i-check una sa pag-Save.') : 'Wala koy nakit-an nga mapuno gikan sa screenshot — palihog i-type na lang manually.', true);
+    setMsg('screenshotMsg', filled.length ? ('Filled in: ' + filled.join(', ') + ' — please double-check before Save.') : 'Could not find anything to fill from the screenshot — please type it in manually.', true);
   }
   function resetDebtForm() {
     $('platform').value = 'Shopee'; $('debtorName').value = ''; $('contact').value = '';
