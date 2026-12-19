@@ -689,6 +689,7 @@
       ? (loan.interestMethod === 'interest_only' ? (loan.interestRate + '%/mo · interest only')
         : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo · diminishing')))
       : (loan.item || '');
+    var platformLine = platform + (descriptor ? (isCash ? ' · ' : ' — ') + descriptor : '');
     var amortCell, amortSub;
     if (loan.loanType === 'schedule') {
       var paidCount = loan.schedule.filter(function (r) { return r.status === 'Paid'; }).length;
@@ -720,7 +721,7 @@
     var releasedDate = loan.loanType === 'schedule' ? loan.startDate : new Date(loan.dateAddedRaw);
     var payBtn = status === 'Fully Paid' ? '' : '<button class="sm ib ok" data-pay="' + loan.debtId + '" title="Record a payment">💵 Pay</button>';
     return '<tr>' +
-      '<td><b>' + esc(platform) + '</b><small>' + esc(loan.debtorName) + '</small>' + (descriptor ? '<small>' + esc(descriptor) + '</small>' : '') + '</td>' +
+      '<td><b>' + esc(loan.debtorName) + '</b><small>' + esc(platformLine) + '</small></td>' +
       '<td>' + peso(loan.originalPrincipal) + '</td>' +
       '<td>' + fmtShort(releasedDate) + '</td>' +
       '<td>' + amortCell + '<small>' + amortSub + '</small></td>' +
