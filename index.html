@@ -240,6 +240,7 @@
       <label>Interest</label>
       <select id="cashMethod" onchange="toggleCashMethodFields(); updateCashInterestCalc()">
         <option value="diminishing">Diminishing (interest on the remaining balance)</option>
+        <option value="flat">Flat / Add-on (fixed % of the original amount, split evenly — Atome/MariBank style)</option>
         <option value="interest_only">Interest only (pay principal anytime)</option>
         <option value="none">No interest</option>
       </select>
@@ -596,11 +597,11 @@
       $('cashMonthlyAmort').value = monthly ? monthly.toFixed(2) : '';
       return;
     }
-    var effMethod = method === 'none' ? 'flat' : 'diminishing';
+    var effMethod = method === 'diminishing' ? 'diminishing' : 'flat';
     var effRate = method === 'none' ? 0 : rate;
     if (!(period > 0)) { $('cashInterestHint').textContent = 'Pick Months to Pay to see the schedule.'; $('cashMonthlyAmort').value = ''; return; }
     var sc = computeFixedScheduleLoan(principal, effRate, effMethod, period, 'monthly', new Date());
-    var label = method === 'none' ? 'No interest' : 'Diminishing';
+    var label = method === 'none' ? 'No interest' : (method === 'flat' ? 'Flat / Add-on' : 'Diminishing');
     $('cashInterestHint').textContent = label + ' • ' + sc.numPayments + ' monthly payment(s) of ' + peso(sc.paymentAmount) + ' • Total interest: ' + peso(sc.totalInterest) + ' • Total repayment: ' + peso(sc.totalRepayment);
     $('cashMonthlyAmort').value = sc.paymentAmount.toFixed(2);
   }
@@ -641,7 +642,7 @@
         row.principal_balance = principal;
       } else {
         if (!(period > 0)) { setMsg('saveDebtMsg', 'Pick Months to Pay.'); return; }
-        var method = uiMethod === 'none' ? 'flat' : 'diminishing';
+        var method = uiMethod === 'diminishing' ? 'diminishing' : 'flat';
         var effRate = uiMethod === 'none' ? 0 : rate;
         row.date_added = dateReleased.toISOString();
         row.interest_rate = effRate;
@@ -1019,7 +1020,7 @@
     var isCash = isCashPlatform(platform);
     var descriptor = isCash
       ? (loan.interestMethod === 'interest_only' ? (loan.interestRate + '%/mo · interest only')
-        : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo · diminishing')))
+        : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo · ' + (loan.interestMethod === 'flat' ? 'flat/add-on' : 'diminishing'))))
       : (loan.item || '');
     var descriptorHtml = isCash ? esc(descriptor) : itemsBlockHtml(descriptor);
     var amortCell, amortSub;
@@ -1333,7 +1334,7 @@
         var platform = loan.platform || 'Cash';
         var isCash = isCashPlatform(platform);
         var particularHtml = isCash
-          ? esc(platform + ' · ' + (loan.interestMethod === 'interest_only' ? 'interest only' : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo diminishing'))))
+          ? esc(platform + ' · ' + (loan.interestMethod === 'interest_only' ? 'interest only' : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo ' + (loan.interestMethod === 'flat' ? 'flat/add-on' : 'diminishing')))))
           : '<b>' + esc(platform) + '</b>' + (loan.item ? '<small>' + itemsBlockHtml(loan.item) + '</small>' : '');
         var amount = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
         var status = loanDisplayStatus(loan);
