@@ -55,6 +55,25 @@
   .s-Overdue{background:#dc2626}.s-Due{background:#e68a00}.s-DueSoon{background:#e68a00}.s-Paid{background:#2563eb}.s-PaidAhead{background:#0d9488}.s-FullyPaid{background:#6b7280}.s-Active{background:#22a24b}.s-Pending{background:#f59e0b}.s-OK{background:#22a24b}.s-LOWSTOCK{background:#dc2626}
   .kpi .pct{font-size:11.5px;font-weight:700;margin-top:1px}
   .pct-up{color:#0b6a2b}.pct-down{color:#a31b1b}
+  .kpi .alltime{font-size:11px;color:var(--mut);margin-top:3px;font-weight:600}
+  .kpi .alltime b{font-weight:800}
+  /* vertical (stacked) list rows — Inventory & Purchase Summary */
+  .inv-row{padding:10px 4px;border-bottom:1px solid var(--line)}
+  .inv-row:last-child{border-bottom:none}
+  .inv-row .top-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+  .inv-row .nm{font-weight:700;font-size:14.5px}
+  .inv-row .meta{font-size:12.5px;color:var(--mut);margin-bottom:6px}
+  .inv-row .stockbar-wrap{height:8px;border-radius:99px;background:#e5e9f0;overflow:hidden;margin-bottom:3px}
+  .inv-row .stockbar{height:100%;border-radius:99px}
+  .inv-row .stocktxt{font-size:11.5px;color:var(--mut);margin-bottom:7px}
+  .inv-row .acts{display:flex;gap:6px}
+  .inv-row .acts button{flex:1}
+  .psum-row{padding:10px 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .psum-row:last-child{border-bottom:none}
+  .psum-row .d{font-weight:700;font-size:14.5px}
+  .psum-row .s{font-size:12.5px;color:var(--mut)}
+  .psum-row .amt{font-weight:800;font-size:15.5px;color:var(--navy);white-space:nowrap}
+  .psum-total{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 4px;font-weight:800;font-size:14.5px}
   .empty{color:var(--mut);padding:10px;font-size:13px}
   /* forms */
   label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
@@ -296,9 +315,9 @@
   <!-- SARI-SARI STORE -->
   <section id="p-sari" class="hide">
     <div class="kpis">
-      <div class="kpi k-grn"><div class="ic">🛒</div><div><h4>Total Sales (Today)</h4><div class="v" id="statSariSales">₱0.00</div><div class="pct" id="statSariSalesPct"></div></div></div>
-      <div class="kpi k-blue"><div class="ic">📦</div><div><h4>Total Purchases (Today)</h4><div class="v" id="statSariPurchases">₱0.00</div><div class="pct" id="statSariPurchasesPct"></div></div></div>
-      <div class="kpi k-grn"><div class="ic">📈</div><div><h4>Net Profit (Today)</h4><div class="v" id="statSariProfit">₱0.00</div><div class="pct" id="statSariProfitPct"></div></div></div>
+      <div class="kpi k-grn"><div class="ic">🛒</div><div><h4>Total Sales (Today)</h4><div class="v" id="statSariSales">₱0.00</div><div class="pct" id="statSariSalesPct"></div><div class="alltime">All-time: <b id="statSariSalesAll">₱0.00</b></div></div></div>
+      <div class="kpi k-blue"><div class="ic">📦</div><div><h4>Total Purchases (Today)</h4><div class="v" id="statSariPurchases">₱0.00</div><div class="pct" id="statSariPurchasesPct"></div><div class="alltime">All-time: <b id="statSariPurchasesAll">₱0.00</b></div></div></div>
+      <div class="kpi k-grn"><div class="ic">📈</div><div><h4>Net Profit (Today)</h4><div class="v" id="statSariProfit">₱0.00</div><div class="pct" id="statSariProfitPct"></div><div class="alltime">All-time: <b id="statSariProfitAll">₱0.00</b></div></div></div>
       <div class="kpi k-orange" id="kpiSariLowStock" onclick="toggleSariLowStockFilter()"><div class="ic">⚠️</div><div><h4>Low Stocks (Items)</h4><div class="v" id="statSariLowStock">0</div></div></div>
     </div>
     <div class="panel"><h3>📦 Inventory <span id="sariInvFilterTag"></span><span style="display:flex;gap:6px;flex-wrap:wrap">
@@ -659,15 +678,25 @@
     setPct('statSariSalesPct', salesToday, salesYest);
     setPct('statSariPurchasesPct', purchToday, purchYest);
     setPct('statSariProfitPct', profitToday, profitYest);
+    // All-time (since you started using the Sari-Sari Store tab) totals — not just today.
+    var salesAll = r2(STORE_SALES.reduce(function (s, r) { return s + (Number(r.total_amount) || 0); }, 0));
+    var purchAll = r2(STORE_PURCHASES.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0));
+    var profitAll = r2(STORE_SALES.reduce(function (sum, s) {
+      var qty = Number(s.quantity) || 0, unitCost = Number(s.unit_cost) || 0, total = Number(s.total_amount) || 0;
+      return sum + (total - unitCost * qty);
+    }, 0));
+    $('statSariSalesAll').textContent = peso(salesAll);
+    $('statSariPurchasesAll').textContent = peso(purchAll);
+    $('statSariProfitAll').textContent = peso(profitAll);
   }
   function renderStorePurchases() {
     var sorted = STORE_PURCHASES.slice().sort(function (a, b) { return new Date(b.purchased_at) - new Date(a.purchased_at); });
     var rows = sorted.map(function (p) {
-      return '<tr><td>' + fmtShort(p.purchased_at) + '</td><td>' + (p.supplier ? esc(p.supplier) : '—') + '</td><td class="n">' + peso(p.amount) + '</td></tr>';
+      return '<div class="psum-row"><div><div class="d">' + fmtShort(p.purchased_at) + '</div><div class="s">' + (p.supplier ? esc(p.supplier) : '—') + '</div></div><div class="amt">' + peso(p.amount) + '</div></div>';
     }).join('');
     var total = r2(STORE_PURCHASES.reduce(function (s, p) { return s + (Number(p.amount) || 0); }, 0));
     $('storePurchasesBody').innerHTML = STORE_PURCHASES.length
-      ? '<table><thead><tr><th>Date</th><th>Supplier</th><th class="n">Amount</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><td colspan="2"><b>Total Purchases</b></td><td class="n"><b>' + peso(total) + '</b></td></tr></tfoot></table>'
+      ? (rows + '<div class="psum-total"><span>Total Purchases</span><span>' + peso(total) + '</span></div>')
       : '<div class="empty">No purchases logged yet — click "+ Purchase Record", or restock using a screenshot.</div>';
   }
   function openAddStorePurchase() {
@@ -708,24 +737,25 @@
     var reorder = it.reorder_level != null ? Number(it.reorder_level) : 5;
     return stock <= reorder;
   }
+  function sariStockPct(stock, reorder) { return Math.max(6, Math.min(100, Math.round((stock / Math.max(1, reorder * 3)) * 100))); }
+  function sariBarColor(stock, reorder) { return stock <= reorder ? '#dc2626' : (stock <= reorder * 2 ? '#e68a00' : '#22a24b'); }
   function renderStoreItems() {
     var items = sariLowStockFilter ? STORE_ITEMS.filter(isLowStockItem) : STORE_ITEMS;
     var rows = items.map(function (it) {
-      var margin = r2((Number(it.selling_price) || 0) - (Number(it.cost_price) || 0));
       var stock = Number(it.stock_qty) || 0;
       var reorder = it.reorder_level != null ? Number(it.reorder_level) : 5;
+      var margin = r2((Number(it.selling_price) || 0) - (Number(it.cost_price) || 0));
       var low = isLowStockItem(it);
-      return '<tr><td><b>' + esc(it.name) + '</b></td>' +
-        '<td class="n">' + peso(it.cost_price) + '</td>' +
-        '<td class="n">' + peso(it.selling_price) + '</td>' +
-        '<td class="n">' + peso(margin) + '</td>' +
-        '<td class="n">' + stock + '</td>' +
-        '<td class="n">' + reorder + '</td>' +
-        '<td><span class="pill ' + (low ? 's-LOWSTOCK' : 's-OK') + '">' + (low ? 'LOW STOCK' : 'OK') + '</span></td>' +
-        '<td><button class="sm" type="button" onclick="editStoreItemClick(\'' + it.id + '\')">Edit</button> <button class="sm danger" type="button" onclick="deleteStoreItemClick(\'' + it.id + '\')">Delete</button></td></tr>';
+      return '<div class="inv-row">' +
+        '<div class="top-row"><span class="nm">' + esc(it.name) + '</span><span class="pill ' + (low ? 's-LOWSTOCK' : 's-OK') + '">' + (low ? 'LOW STOCK' : 'OK') + '</span></div>' +
+        '<div class="meta">Cost ' + peso(it.cost_price) + ' · Sell ' + peso(it.selling_price) + ' · Margin ' + peso(margin) + '</div>' +
+        '<div class="stockbar-wrap"><div class="stockbar" style="width:' + sariStockPct(stock, reorder) + '%;background:' + sariBarColor(stock, reorder) + '"></div></div>' +
+        '<div class="stocktxt">Stock ' + stock + ' / Reorder ' + reorder + '</div>' +
+        '<div class="acts"><button class="sm" type="button" onclick="editStoreItemClick(\'' + it.id + '\')">Edit</button><button class="sm danger" type="button" onclick="deleteStoreItemClick(\'' + it.id + '\')">Delete</button></div>' +
+      '</div>';
     }).join('');
     $('storeItemsBody').innerHTML = items.length
-      ? '<table><thead><tr><th>Item</th><th class="n">Cost</th><th class="n">Selling</th><th class="n">Margin</th><th class="n">Stock</th><th class="n">Reorder</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
+      ? rows
       : (sariLowStockFilter ? '<div class="empty">No low-stock items right now. 🎉</div>' : '<div class="empty">No items yet — click "+ Add Item", or upload a screenshot of your purchase receipt to restock.</div>');
     $('sariInvFilterTag').innerHTML = sariLowStockFilter ? ('<small style="font-weight:600">· showing LOW STOCK only <a href="javascript:void(0)" onclick="toggleSariLowStockFilter()" style="color:#fff;text-decoration:underline">(clear)</a></small>') : '';
     var kpi = $('kpiSariLowStock'); if (kpi) kpi.classList.toggle('kpi-active', sariLowStockFilter);
