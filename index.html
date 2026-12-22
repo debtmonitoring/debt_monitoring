@@ -40,6 +40,12 @@
   td{padding:6px 6px;border-top:1px solid #cfe0f5;vertical-align:middle}
   td.n,th.n{white-space:nowrap;text-align:right}
   td small{display:block;color:var(--mut);font-size:11.5px}
+  .items-details{margin-top:1px}
+  .items-details summary{cursor:pointer;color:var(--mut);font-size:11.5px;list-style:none}
+  .items-details summary::-webkit-details-marker{display:none}
+  .items-details summary::before{content:'▸ ';font-size:9px}
+  .items-details[open] summary::before{content:'▾ '}
+  .items-details[open] summary{margin-bottom:3px}
   .act{white-space:nowrap;text-align:right}
   button.ib{padding:2px 6px;font-size:13px;line-height:1.3;margin-left:2px}
   button.ok{color:#fff;background:#22a24b;border-color:#22a24b}
@@ -322,6 +328,18 @@
   var $ = function (id) { return document.getElementById(id); };
   function peso(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // "Name1 (₱x), Name2 (₱y), ..." -> ["Name1 (₱x)", "Name2 (₱y)", ...]
+  function splitItemsStr(str) {
+    if (!str) return [];
+    var parts = String(str).split('), ');
+    return parts.map(function (p, i) { return (i < parts.length - 1) ? p + ')' : p; });
+  }
+  // Collapses a long itemized list behind a "N items" toggle so it doesn't sprawl in a table cell.
+  function itemsBlockHtml(itemStr) {
+    var list = splitItemsStr(itemStr);
+    if (list.length <= 1) return itemStr ? esc(itemStr) : '';
+    return '<details class="items-details"><summary>📦 ' + list.length + ' items</summary>' + list.map(esc).join('<br>') + '</details>';
+  }
   function pad(n) { return String(n).padStart(2, '0'); }
   function isoToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function r2(x) { return Math.round(x * 100) / 100; }
@@ -1003,6 +1021,7 @@
       ? (loan.interestMethod === 'interest_only' ? (loan.interestRate + '%/mo · interest only')
         : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo · diminishing')))
       : (loan.item || '');
+    var descriptorHtml = isCash ? esc(descriptor) : itemsBlockHtml(descriptor);
     var amortCell, amortSub;
     if (loan.loanType === 'schedule') {
       var paidCount = loan.schedule.filter(function (r) { return r.status === 'Paid'; }).length;
@@ -1034,7 +1053,7 @@
     var releasedDate = loan.loanType === 'schedule' ? loan.startDate : new Date(loan.dateAddedRaw);
     var payBtn = status === 'Fully Paid' ? '' : '<button class="sm ib ok" data-pay="' + loan.debtId + '" title="Record a payment">💵 Pay</button>';
     return '<tr>' +
-      '<td><b>' + esc(loan.debtorName) + '</b>' + (descriptor ? '<small>' + esc(descriptor) + '</small>' : '') + '</td>' +
+      '<td><b>' + esc(loan.debtorName) + '</b>' + (descriptor ? '<small>' + descriptorHtml + '</small>' : '') + '</td>' +
       '<td>' + peso(loan.originalPrincipal) + '</td>' +
       '<td>' + fmtShort(releasedDate) + '</td>' +
       '<td>' + amortCell + '<small>' + amortSub + '</small></td>' +
@@ -1131,9 +1150,39 @@
     if (!hasSchedule) { openInfoDialog('Schedule — ' + d.debtor_name, '<div class="empty">Open-ended loan — no fixed schedule. Pay the principal anytime with the 💵 Pay button.</div>'); return; }
     var loan = buildScheduleCashLoan(d);
     var rows = loan.schedule.map(function (r) {
-      return '<tr><td>#' + esc(r.instNo) + ' — ' + fmtShort(r.dueDate) + '</td><td class="n">' + peso(r.amount) + '</td><td><span class="paid-toggle' + (r.status === 'Paid' ? ' is-paid' : '') + '" onclick="toggleSchedulePaidClick(\'' + r.instId + '\')">' + (r.status === 'Paid' ? 'Paid' : 'Pending') + '</span></td></tr>';
+      // Real providers (Atome, MariBank, etc.) sometimes round one installment slightly
+      // differently from the rest — let a not-yet-paid amount be corrected to match.
+      var amtCell = r.status !== 'Paid'
+        ? '<input type="number" step="0.01" min="0" class="sched-amt" data-debt="' + d.id + '" data-inst="' + r.instId + '" data-old="' + r.amount + '" value="' + r.amount + '" style="width:100px;text-align:right;padding:4px 6px">'
+        : peso(r.amount);
+      return '<tr><td>#' + esc(r.instNo) + ' — ' + fmtShort(r.dueDate) + '</td><td class="n">' + amtCell + '</td><td><span class="paid-toggle' + (r.status === 'Paid' ? ' is-paid' : '') + '" onclick="toggleSchedulePaidClick(\'' + r.instId + '\')">' + (r.status === 'Paid' ? 'Paid' : 'Pending') + '</span></td></tr>';
     }).join('');
-    openInfoDialog('Schedule — ' + d.debtor_name, '<div class="scroll"><table><thead><tr><th>Installment</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
+    openInfoDialog('Schedule — ' + d.debtor_name,
+      '<p class="msg" style="margin:-4px 0 8px">If a payment is late and the provider (Atome, MariBank, etc.) adds extra interest, type the corrected amount for that installment below — it saves right away.</p>' +
+      '<div class="scroll"><table><thead><tr><th>Installment</th><th class="n">Amount</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div id="schedAmtMsg" class="msg"></div>');
+    document.querySelectorAll('.sched-amt').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var instId = inp.getAttribute('data-inst'), debtIdLocal = inp.getAttribute('data-debt');
+        var oldAmt = parseFloat(inp.getAttribute('data-old')) || 0, newAmt = parseFloat(inp.value);
+        if (!(newAmt >= 0)) { inp.value = oldAmt; return; }
+        if (newAmt === oldAmt) return;
+        var delta = r2(newAmt - oldAmt);
+        var freshD = DEBTS.filter(function (x) { return x.id === debtIdLocal; })[0];
+        if (!freshD) return;
+        setMsg('schedAmtMsg', 'Saving…', true);
+        sb.from('installments').update({ amount_due: newAmt }).eq('id', instId).then(function (r1) {
+          if (r1.error) { setMsg('schedAmtMsg', r1.error.message); return; }
+          var newTotal = r2((Number(freshD.total_repayment) || 0) + delta);
+          sb.from('debts').update({ total_repayment: newTotal }).eq('id', debtIdLocal).then(function (r2b) {
+            if (r2b.error) { setMsg('schedAmtMsg', r2b.error.message); return; }
+            inp.setAttribute('data-old', newAmt);
+            setMsg('schedAmtMsg', 'Saved ✔', true);
+            loadAll();
+          });
+        });
+      });
+    });
   }
   function viewHistoryClick(debtId) {
     var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
@@ -1240,7 +1289,8 @@
   // they have (Cash and/or item loans side by side). Click the month picker
   // (the 📅 "Due in" field) to filter down to any month — this month, next
   // month, or any other — or "All months" to clear it.
-  $('debtorsMonthPicker').value = isoToday().slice(0, 7);
+  // Starts with no month picked, so every debtor with any outstanding debt shows up —
+  // picking a month here only narrows it down, it's never on by default.
   $('debtorsMonthPicker').addEventListener('change', renderDebtors);
   function clearDebtorsMonthFilter() { $('debtorsMonthPicker').value = ''; renderDebtors(); }
   function loanDueInMonth(loan, year, month) {
@@ -1282,13 +1332,13 @@
       var rows = list.map(function (loan) {
         var platform = loan.platform || 'Cash';
         var isCash = isCashPlatform(platform);
-        var particular = isCash
-          ? (platform + ' · ' + (loan.interestMethod === 'interest_only' ? 'interest only' : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo diminishing'))))
-          : (platform + (loan.item ? ' — ' + loan.item : ''));
+        var particularHtml = isCash
+          ? esc(platform + ' · ' + (loan.interestMethod === 'interest_only' ? 'interest only' : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo diminishing'))))
+          : '<b>' + esc(platform) + '</b>' + (loan.item ? '<small>' + itemsBlockHtml(loan.item) + '</small>' : '');
         var amount = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
         var status = loanDisplayStatus(loan);
         var monthlyCell = monthVal ? ('<td>' + peso(loanAmountDueNow(loan)) + '</td>') : '';
-        return '<tr><td>' + esc(particular) + '</td><td>' + peso(amount) + '</td>' + monthlyCell + '<td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td></tr>';
+        return '<tr><td>' + particularHtml + '</td><td>' + peso(amount) + '</td>' + monthlyCell + '<td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td></tr>';
       }).join('');
       var monthBreakdown = monthVal ? ('<div class="dg-month-inline">Amount Due: <b>' + peso(monthDueTotal) + '</b></div>') : '';
       var cols = monthVal
