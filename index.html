@@ -52,7 +52,9 @@
   tbody tr:nth-child(even){background:#f6faff}
   .scroll{overflow-x:auto}
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;color:#fff;font-weight:700;font-size:11.5px;white-space:nowrap}
-  .s-Overdue{background:#dc2626}.s-Due{background:#e68a00}.s-DueSoon{background:#e68a00}.s-Paid{background:#2563eb}.s-PaidAhead{background:#0d9488}.s-FullyPaid{background:#6b7280}.s-Active{background:#22a24b}.s-Pending{background:#f59e0b}
+  .s-Overdue{background:#dc2626}.s-Due{background:#e68a00}.s-DueSoon{background:#e68a00}.s-Paid{background:#2563eb}.s-PaidAhead{background:#0d9488}.s-FullyPaid{background:#6b7280}.s-Active{background:#22a24b}.s-Pending{background:#f59e0b}.s-OK{background:#22a24b}.s-LOWSTOCK{background:#dc2626}
+  .kpi .pct{font-size:11.5px;font-weight:700;margin-top:1px}
+  .pct-up{color:#0b6a2b}.pct-down{color:#a31b1b}
   .empty{color:var(--mut);padding:10px;font-size:13px}
   /* forms */
   label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
@@ -293,6 +295,12 @@
 
   <!-- SARI-SARI STORE -->
   <section id="p-sari" class="hide">
+    <div class="kpis">
+      <div class="kpi k-grn"><div class="ic">🛒</div><div><h4>Total Sales (Today)</h4><div class="v" id="statSariSales">₱0.00</div><div class="pct" id="statSariSalesPct"></div></div></div>
+      <div class="kpi k-blue"><div class="ic">📦</div><div><h4>Total Purchases (Today)</h4><div class="v" id="statSariPurchases">₱0.00</div><div class="pct" id="statSariPurchasesPct"></div></div></div>
+      <div class="kpi k-grn"><div class="ic">📈</div><div><h4>Net Profit (Today)</h4><div class="v" id="statSariProfit">₱0.00</div><div class="pct" id="statSariProfitPct"></div></div></div>
+      <div class="kpi k-orange"><div class="ic">⚠️</div><div><h4>Low Stocks (Items)</h4><div class="v" id="statSariLowStock">0</div></div></div>
+    </div>
     <div class="panel"><h3>📦 Inventory <span style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="sm secondary" type="button" onclick="$('storeReceiptFile').click()">📷 Upload Screenshot (restock)</button>
         <input type="file" id="storeReceiptFile" accept="image/*" style="display:none">
@@ -301,6 +309,9 @@
       </span></h3>
       <div id="storeReceiptMsg" class="msg" style="margin:0 14px 8px"></div>
       <div class="body scroll" id="storeItemsBody"></div>
+    </div>
+    <div class="panel"><h3>🧾 Purchase Summary <button class="sm" type="button" onclick="openAddStorePurchase()">+ Purchase Record</button></h3>
+      <div class="body scroll" id="storePurchasesBody"></div>
     </div>
     <div class="panel"><h3>🧾 Store Utang <button class="sm" type="button" onclick="openAddStoreDebtor()">+ Add Customer</button></h3>
       <div class="body scroll" id="storeDebtorsBody"></div>
@@ -325,8 +336,28 @@
       <input type="number" id="si_price" min="0" step="0.01" placeholder="0.00">
       <label>Stock Quantity</label>
       <input type="number" id="si_stock" min="0" step="1" placeholder="0">
+      <label>Reorder Level — mag-alert kung mo-abot o mo-ubos niini ang stock</label>
+      <input type="number" id="si_reorder" min="0" step="1" placeholder="5">
       <div id="storeItemMsg" class="msg"></div>
     </div>
+  </dialog>
+
+  <!-- ADD STORE PURCHASE (manual log) -->
+  <dialog id="storePurchaseDlg">
+    <h3>+ Purchase Record</h3>
+    <label>Date</label>
+    <input type="date" id="sp_date">
+    <label>Supplier (optional)</label>
+    <input type="text" id="sp_supplier" placeholder="e.g. ABC Trading">
+    <label>Amount (₱)</label>
+    <input type="number" id="sp_amount" min="0" step="0.01" placeholder="0.00">
+    <label>Notes (optional)</label>
+    <input type="text" id="sp_notes">
+    <div class="acts" style="justify-content:flex-start">
+      <button type="button" onclick="$('storePurchaseDlg').close()">Cancel</button>
+      <button class="primary" onclick="saveStorePurchase()">Save</button>
+    </div>
+    <div id="storePurchaseMsg" class="msg"></div>
   </dialog>
 
   <!-- RECORD SALE -->
@@ -383,6 +414,8 @@
     </div>
     <div class="dlg-scroll-body">
       <p class="msg" style="margin:-4px 0 8px">Check the items read from your screenshot before saving — an item already in your Inventory (matched by name) gets its Cost Price updated and this quantity added to its Stock; a new name creates a new item. Fill in the Selling Price for anything new.</p>
+      <label>Supplier (optional) — para sa Purchase Summary log</label>
+      <input type="text" id="restockSupplier" placeholder="e.g. ABC Trading" style="margin-bottom:8px">
       <div class="scroll"><table><thead><tr><th>Item</th><th class="n">Cost (₱)</th><th class="n">Qty Bought</th><th class="n">Selling Price (₱)</th><th></th></tr></thead><tbody id="restockRows"></tbody></table></div>
       <div id="restockReviewMsg" class="msg" style="margin-top:8px"></div>
     </div>
@@ -433,7 +466,7 @@
 
 <script>
   var sb = null, DEBTS = [], INSTALLMENTS = [], shown = false;
-  var STORE_ITEMS = [], STORE_DEBTORS = [], STORE_SALES = [], STORE_PAYMENTS = [];
+  var STORE_ITEMS = [], STORE_DEBTORS = [], STORE_SALES = [], STORE_PAYMENTS = [], STORE_PURCHASES = [];
   var $ = function (id) { return document.getElementById(id); };
   function peso(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -557,14 +590,18 @@
       sb.from('store_items').select('*').order('name', { ascending: true }),
       sb.from('store_debtors').select('*').order('name', { ascending: true }),
       sb.from('store_sales').select('*').order('sold_at', { ascending: false }),
-      sb.from('store_payments').select('*').order('paid_at', { ascending: false })
+      sb.from('store_payments').select('*').order('paid_at', { ascending: false }),
+      sb.from('store_purchases').select('*').order('purchased_at', { ascending: false })
     ]).then(function (r) {
       STORE_ITEMS = (r[0] && !r[0].error && r[0].data) || [];
       STORE_DEBTORS = (r[1] && !r[1].error && r[1].data) || [];
       STORE_SALES = (r[2] && !r[2].error && r[2].data) || [];
       STORE_PAYMENTS = (r[3] && !r[3].error && r[3].data) || [];
+      STORE_PURCHASES = (r[4] && !r[4].error && r[4].data) || [];
       renderStoreItems();
       renderStoreDebtors();
+      renderStorePurchases();
+      renderSariStats();
     }, function () { /* store_* tables not set up yet — ignore, leave the tab empty */ });
   }
   function renderAll() {
@@ -578,6 +615,71 @@
   }
 
   /* ---------- Sari-Sari Store ---------- */
+  function dayKey(d) { return d ? String(d).slice(0, 10) : ''; }
+  function sumByDay(arr, dateField, amtField, day) {
+    return arr.filter(function (r) { return dayKey(r[dateField]) === day; })
+      .reduce(function (s, r) { return s + (Number(r[amtField]) || 0); }, 0);
+  }
+  function setPct(id, today, yest) {
+    var el = $(id);
+    if (!el) return;
+    if (!(yest > 0)) { el.textContent = ''; el.className = 'pct'; return; }
+    var pct = r2((today - yest) / yest * 100);
+    var up = pct >= 0;
+    el.textContent = (up ? '▲ +' : '▼ ') + Math.abs(pct) + '%';
+    el.className = 'pct ' + (up ? 'pct-up' : 'pct-down');
+  }
+  function renderSariStats() {
+    var today = isoToday();
+    var yest = dayKey(new Date(Date.now() - 86400000).toISOString());
+    var salesToday = r2(sumByDay(STORE_SALES, 'sold_at', 'total_amount', today));
+    var salesYest = r2(sumByDay(STORE_SALES, 'sold_at', 'total_amount', yest));
+    var purchToday = r2(sumByDay(STORE_PURCHASES, 'purchased_at', 'amount', today));
+    var purchYest = r2(sumByDay(STORE_PURCHASES, 'purchased_at', 'amount', yest));
+    var profitToday = r2(salesToday - purchToday);
+    var profitYest = r2(salesYest - purchYest);
+    var lowStock = STORE_ITEMS.filter(function (it) {
+      var reorder = it.reorder_level != null ? Number(it.reorder_level) : 5;
+      return (Number(it.stock_qty) || 0) <= reorder;
+    }).length;
+    $('statSariSales').textContent = peso(salesToday);
+    $('statSariPurchases').textContent = peso(purchToday);
+    $('statSariProfit').textContent = peso(profitToday);
+    $('statSariLowStock').textContent = lowStock;
+    setPct('statSariSalesPct', salesToday, salesYest);
+    setPct('statSariPurchasesPct', purchToday, purchYest);
+    setPct('statSariProfitPct', profitToday, profitYest);
+  }
+  function renderStorePurchases() {
+    var sorted = STORE_PURCHASES.slice().sort(function (a, b) { return new Date(b.purchased_at) - new Date(a.purchased_at); });
+    var rows = sorted.map(function (p) {
+      return '<tr><td>' + fmtShort(p.purchased_at) + '</td><td>' + (p.supplier ? esc(p.supplier) : '—') + '</td><td class="n">' + peso(p.amount) + '</td></tr>';
+    }).join('');
+    var total = r2(STORE_PURCHASES.reduce(function (s, p) { return s + (Number(p.amount) || 0); }, 0));
+    $('storePurchasesBody').innerHTML = STORE_PURCHASES.length
+      ? '<table><thead><tr><th>Date</th><th>Supplier</th><th class="n">Amount</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><td colspan="2"><b>Total Purchases</b></td><td class="n"><b>' + peso(total) + '</b></td></tr></tfoot></table>'
+      : '<div class="empty">No purchases logged yet — click "+ Purchase Record", or restock using a screenshot.</div>';
+  }
+  function openAddStorePurchase() {
+    $('sp_date').value = isoToday(); $('sp_supplier').value = ''; $('sp_amount').value = ''; $('sp_notes').value = '';
+    $('storePurchaseMsg').textContent = '';
+    $('storePurchaseDlg').showModal();
+  }
+  function saveStorePurchase() {
+    var amt = parseFloat($('sp_amount').value);
+    if (!(amt > 0)) { setMsg('storePurchaseMsg', 'Enter an amount above zero.'); return; }
+    setMsg('storePurchaseMsg', 'Saving…', true);
+    sb.from('store_purchases').insert({
+      purchased_at: $('sp_date').value || isoToday(),
+      supplier: $('sp_supplier').value.trim(),
+      amount: amt,
+      notes: $('sp_notes').value.trim()
+    }).then(function (r) {
+      if (r.error) { setMsg('storePurchaseMsg', r.error.message); return; }
+      $('storePurchaseDlg').close();
+      loadStoreData();
+    });
+  }
   function computeStoreDebtorBalance(debtorId) {
     var owed = STORE_SALES.filter(function (s) { return s.debtor_id === debtorId && s.payment_type === 'utang'; })
       .reduce(function (sum, s) { return sum + (Number(s.total_amount) || 0); }, 0);
@@ -588,22 +690,27 @@
   function renderStoreItems() {
     var rows = STORE_ITEMS.map(function (it) {
       var margin = r2((Number(it.selling_price) || 0) - (Number(it.cost_price) || 0));
+      var stock = Number(it.stock_qty) || 0;
+      var reorder = it.reorder_level != null ? Number(it.reorder_level) : 5;
+      var low = stock <= reorder;
       return '<tr><td><b>' + esc(it.name) + '</b></td>' +
         '<td class="n">' + peso(it.cost_price) + '</td>' +
         '<td class="n">' + peso(it.selling_price) + '</td>' +
         '<td class="n">' + peso(margin) + '</td>' +
-        '<td class="n">' + (Number(it.stock_qty) || 0) + '</td>' +
+        '<td class="n">' + stock + '</td>' +
+        '<td class="n">' + reorder + '</td>' +
+        '<td><span class="pill ' + (low ? 's-LOWSTOCK' : 's-OK') + '">' + (low ? 'LOW STOCK' : 'OK') + '</span></td>' +
         '<td><button class="sm" type="button" onclick="editStoreItemClick(\'' + it.id + '\')">Edit</button> <button class="sm danger" type="button" onclick="deleteStoreItemClick(\'' + it.id + '\')">Delete</button></td></tr>';
     }).join('');
     $('storeItemsBody').innerHTML = STORE_ITEMS.length
-      ? '<table><thead><tr><th>Item</th><th class="n">Cost</th><th class="n">Selling</th><th class="n">Margin</th><th class="n">Stock</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
+      ? '<table><thead><tr><th>Item</th><th class="n">Cost</th><th class="n">Selling</th><th class="n">Margin</th><th class="n">Stock</th><th class="n">Reorder</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
       : '<div class="empty">No items yet — click "+ Add Item", or upload a screenshot of your purchase receipt to restock.</div>';
   }
   var editingStoreItemId = null;
   function openAddStoreItem() {
     editingStoreItemId = null;
     $('storeItemDlgTitle').textContent = '+ Add Item';
-    $('si_name').value = ''; $('si_cost').value = ''; $('si_price').value = ''; $('si_stock').value = '';
+    $('si_name').value = ''; $('si_cost').value = ''; $('si_price').value = ''; $('si_stock').value = ''; $('si_reorder').value = '5';
     $('storeItemMsg').textContent = '';
     $('storeItemDlg').showModal();
   }
@@ -615,6 +722,7 @@
     $('si_cost').value = it.cost_price != null ? it.cost_price : '';
     $('si_price').value = it.selling_price != null ? it.selling_price : '';
     $('si_stock').value = it.stock_qty != null ? it.stock_qty : '';
+    $('si_reorder').value = it.reorder_level != null ? it.reorder_level : 5;
     $('storeItemMsg').textContent = '';
     $('storeItemDlg').showModal();
   }
@@ -623,7 +731,8 @@
     if (!name) { setMsg('storeItemMsg', 'Item name is required.'); return; }
     var row = {
       name: name, cost_price: parseFloat($('si_cost').value) || 0,
-      selling_price: parseFloat($('si_price').value) || 0, stock_qty: parseFloat($('si_stock').value) || 0
+      selling_price: parseFloat($('si_price').value) || 0, stock_qty: parseFloat($('si_stock').value) || 0,
+      reorder_level: parseFloat($('si_reorder').value) || 0
     };
     setMsg('storeItemMsg', 'Saving…', true);
     var req = editingStoreItemId ? sb.from('store_items').update(row).eq('id', editingStoreItemId) : sb.from('store_items').insert(row);
@@ -653,7 +762,7 @@
       var bal = computeStoreDebtorBalance(d.id);
       return '<tr><td><b>' + esc(d.name) + '</b>' + (d.contact ? '<small>' + esc(d.contact) + '</small>' : '') + '</td>' +
         '<td class="n">' + peso(bal) + '</td>' +
-        '<td><button class="sm primary" type="button" onclick="payStoreDebtorClick(\'' + d.id + '\')"' + (bal <= 0 ? ' disabled' : '') + '>💵 Pay</button></td></tr>';
+        '<td><button class="sm" type="button" onclick="viewStoreDebtorClick(\'' + d.id + '\')">👁 View</button> <button class="sm primary" type="button" onclick="payStoreDebtorClick(\'' + d.id + '\')"' + (bal <= 0 ? ' disabled' : '') + '>💵 Pay</button></td></tr>';
     }).join('');
     $('storeDebtorsBody').innerHTML = STORE_DEBTORS.length
       ? '<table><thead><tr><th>Customer</th><th class="n">Utang Balance</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
@@ -673,6 +782,28 @@
       $('storeDebtorDlg').close();
       loadStoreData();
     });
+  }
+  function viewStoreDebtorClick(debtorId) {
+    var d = STORE_DEBTORS.filter(function (x) { return x.id === debtorId; })[0]; if (!d) return;
+    var charges = STORE_SALES.filter(function (s) { return s.debtor_id === debtorId && s.payment_type === 'utang'; })
+      .map(function (s) {
+        return { date: s.sold_at, desc: (Number(s.quantity) || 0) + 'x ' + s.item_name, amount: Number(s.total_amount) || 0, kind: 'charge' };
+      });
+    var payments = STORE_PAYMENTS.filter(function (p) { return p.debtor_id === debtorId; })
+      .map(function (p) {
+        return { date: p.paid_at, desc: 'Payment' + (p.notes ? ' — ' + p.notes : ''), amount: Number(p.amount) || 0, kind: 'payment' };
+      });
+    var entries = charges.concat(payments).sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+    if (!entries.length) { openInfoDialog('Utang Breakdown — ' + d.name, '<div class="empty">No utang purchases or payments recorded yet for this customer.</div>'); return; }
+    var running = 0;
+    var rows = entries.map(function (e) {
+      running = r2(running + (e.kind === 'charge' ? e.amount : -e.amount));
+      var amtCell = e.kind === 'charge' ? peso(e.amount) : ('<span style="color:#1a7a3c">-' + peso(e.amount) + '</span>');
+      return '<tr><td>' + fmtShort(e.date) + '</td><td>' + esc(e.desc) + '</td><td class="n">' + amtCell + '</td><td class="n">' + peso(running) + '</td></tr>';
+    }).join('');
+    openInfoDialog('Utang Breakdown — ' + d.name,
+      '<p class="msg" style="margin:-4px 0 8px">Current balance: <b>' + peso(computeStoreDebtorBalance(debtorId)) + '</b></p>' +
+      '<div class="scroll"><table><thead><tr><th>Date</th><th>Item / Note</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
   }
   function payStoreDebtorClick(debtorId) {
     var d = STORE_DEBTORS.filter(function (x) { return x.id === debtorId; })[0]; if (!d) return;
@@ -792,6 +923,7 @@
       };
     });
     renderRestockRows();
+    $('restockSupplier').value = '';
     $('restockReviewMsg').textContent = '';
     $('restockReviewDlg').showModal();
   }
@@ -819,8 +951,10 @@
     var rows = restockRows.filter(function (r) { return String(r.name).trim(); });
     if (!rows.length) { setMsg('restockReviewMsg', 'Nothing to save.'); return; }
     setMsg('restockReviewMsg', 'Saving…', true);
+    var batchTotal = 0;
     var ops = rows.map(function (row) {
       var cost = parseFloat(row.cost) || 0, qty = parseFloat(row.qty) || 0, price = parseFloat(row.price) || 0;
+      batchTotal = r2(batchTotal + cost * qty);
       var existing = row.matchedId ? STORE_ITEMS.filter(function (x) { return x.id === row.matchedId; })[0] : null;
       if (existing) {
         var newStock = r2((Number(existing.stock_qty) || 0) + qty);
@@ -833,8 +967,14 @@
     Promise.all(ops).then(function (results) {
       var errRow = results.filter(function (r) { return r && r.error; })[0];
       if (errRow) { setMsg('restockReviewMsg', errRow.error.message); return; }
-      $('restockReviewDlg').close();
-      loadStoreData();
+      var supplier = $('restockSupplier').value.trim();
+      if (!(batchTotal > 0)) { $('restockReviewDlg').close(); loadStoreData(); return; }
+      sb.from('store_purchases').insert({
+        purchased_at: isoToday(), supplier: supplier, amount: batchTotal, notes: 'From restock screenshot'
+      }).then(function () {
+        $('restockReviewDlg').close();
+        loadStoreData();
+      });
     });
   }
 
