@@ -299,9 +299,9 @@
       <div class="kpi k-grn"><div class="ic">🛒</div><div><h4>Total Sales (Today)</h4><div class="v" id="statSariSales">₱0.00</div><div class="pct" id="statSariSalesPct"></div></div></div>
       <div class="kpi k-blue"><div class="ic">📦</div><div><h4>Total Purchases (Today)</h4><div class="v" id="statSariPurchases">₱0.00</div><div class="pct" id="statSariPurchasesPct"></div></div></div>
       <div class="kpi k-grn"><div class="ic">📈</div><div><h4>Net Profit (Today)</h4><div class="v" id="statSariProfit">₱0.00</div><div class="pct" id="statSariProfitPct"></div></div></div>
-      <div class="kpi k-orange"><div class="ic">⚠️</div><div><h4>Low Stocks (Items)</h4><div class="v" id="statSariLowStock">0</div></div></div>
+      <div class="kpi k-orange" id="kpiSariLowStock" onclick="toggleSariLowStockFilter()"><div class="ic">⚠️</div><div><h4>Low Stocks (Items)</h4><div class="v" id="statSariLowStock">0</div></div></div>
     </div>
-    <div class="panel"><h3>📦 Inventory <span style="display:flex;gap:6px;flex-wrap:wrap">
+    <div class="panel"><h3>📦 Inventory <span id="sariInvFilterTag"></span><span style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="sm secondary" type="button" onclick="$('storeReceiptFile').click()">📷 Upload Screenshot (restock)</button>
         <input type="file" id="storeReceiptFile" accept="image/*" style="display:none">
         <button class="sm" type="button" onclick="openAddStoreItem()">+ Add Item</button>
@@ -629,6 +629,13 @@
     el.textContent = (up ? '▲ +' : '▼ ') + Math.abs(pct) + '%';
     el.className = 'pct ' + (up ? 'pct-up' : 'pct-down');
   }
+  function sariMarginByDay(day) {
+    return r2(STORE_SALES.filter(function (s) { return dayKey(s.sold_at) === day; })
+      .reduce(function (sum, s) {
+        var qty = Number(s.quantity) || 0, unitCost = Number(s.unit_cost) || 0, total = Number(s.total_amount) || 0;
+        return sum + (total - unitCost * qty);
+      }, 0));
+  }
   function renderSariStats() {
     var today = isoToday();
     var yest = dayKey(new Date(Date.now() - 86400000).toISOString());
@@ -636,8 +643,11 @@
     var salesYest = r2(sumByDay(STORE_SALES, 'sold_at', 'total_amount', yest));
     var purchToday = r2(sumByDay(STORE_PURCHASES, 'purchased_at', 'amount', today));
     var purchYest = r2(sumByDay(STORE_PURCHASES, 'purchased_at', 'amount', yest));
-    var profitToday = r2(salesToday - purchToday);
-    var profitYest = r2(salesYest - purchYest);
+    // Net Profit = margin actually earned on today's sales (selling price − cost price per
+    // unit, using the cost recorded at the time of each sale) — NOT sales minus today's
+    // restocking spend, since what you restock today isn't necessarily what you sold today.
+    var profitToday = sariMarginByDay(today);
+    var profitYest = sariMarginByDay(yest);
     var lowStock = STORE_ITEMS.filter(function (it) {
       var reorder = it.reorder_level != null ? Number(it.reorder_level) : 5;
       return (Number(it.stock_qty) || 0) <= reorder;
@@ -687,12 +697,24 @@
       .reduce(function (sum, p) { return sum + (Number(p.amount) || 0); }, 0);
     return r2(owed - paid);
   }
+  var sariLowStockFilter = false;
+  function toggleSariLowStockFilter() {
+    sariLowStockFilter = !sariLowStockFilter;
+    renderStoreItems();
+    var panel = $('storeItemsBody'); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function isLowStockItem(it) {
+    var stock = Number(it.stock_qty) || 0;
+    var reorder = it.reorder_level != null ? Number(it.reorder_level) : 5;
+    return stock <= reorder;
+  }
   function renderStoreItems() {
-    var rows = STORE_ITEMS.map(function (it) {
+    var items = sariLowStockFilter ? STORE_ITEMS.filter(isLowStockItem) : STORE_ITEMS;
+    var rows = items.map(function (it) {
       var margin = r2((Number(it.selling_price) || 0) - (Number(it.cost_price) || 0));
       var stock = Number(it.stock_qty) || 0;
       var reorder = it.reorder_level != null ? Number(it.reorder_level) : 5;
-      var low = stock <= reorder;
+      var low = isLowStockItem(it);
       return '<tr><td><b>' + esc(it.name) + '</b></td>' +
         '<td class="n">' + peso(it.cost_price) + '</td>' +
         '<td class="n">' + peso(it.selling_price) + '</td>' +
@@ -702,9 +724,11 @@
         '<td><span class="pill ' + (low ? 's-LOWSTOCK' : 's-OK') + '">' + (low ? 'LOW STOCK' : 'OK') + '</span></td>' +
         '<td><button class="sm" type="button" onclick="editStoreItemClick(\'' + it.id + '\')">Edit</button> <button class="sm danger" type="button" onclick="deleteStoreItemClick(\'' + it.id + '\')">Delete</button></td></tr>';
     }).join('');
-    $('storeItemsBody').innerHTML = STORE_ITEMS.length
+    $('storeItemsBody').innerHTML = items.length
       ? '<table><thead><tr><th>Item</th><th class="n">Cost</th><th class="n">Selling</th><th class="n">Margin</th><th class="n">Stock</th><th class="n">Reorder</th><th>Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
-      : '<div class="empty">No items yet — click "+ Add Item", or upload a screenshot of your purchase receipt to restock.</div>';
+      : (sariLowStockFilter ? '<div class="empty">No low-stock items right now. 🎉</div>' : '<div class="empty">No items yet — click "+ Add Item", or upload a screenshot of your purchase receipt to restock.</div>');
+    $('sariInvFilterTag').innerHTML = sariLowStockFilter ? ('<small style="font-weight:600">· showing LOW STOCK only <a href="javascript:void(0)" onclick="toggleSariLowStockFilter()" style="color:#fff;text-decoration:underline">(clear)</a></small>') : '';
+    var kpi = $('kpiSariLowStock'); if (kpi) kpi.classList.toggle('kpi-active', sariLowStockFilter);
   }
   var editingStoreItemId = null;
   function openAddStoreItem() {
