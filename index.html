@@ -65,7 +65,8 @@
   dialog::backdrop{background:#0006}
   dialog.wide{width:min(680px,96vw)}
   dialog h3{margin:0 0 4px;color:var(--navy)}
-  #addLoanDlg{display:flex;flex-direction:column;max-height:85vh;padding:0;overflow:hidden}
+  .flex-dlg{max-height:85vh;padding:0;overflow:hidden}
+  .flex-dlg[open]{display:flex;flex-direction:column;position:fixed;inset:0;margin:auto}
   .dlg-head-sticky{flex:none;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 18px 10px;border-bottom:1px solid var(--line)}
   .dlg-head-sticky h3{margin:0}
   .dlg-head-sticky .acts{margin:0;flex:none}
@@ -191,7 +192,7 @@
   </section>
 
   <!-- ADD LOAN (dialog) -->
-  <dialog id="addLoanDlg" class="wide">
+  <dialog id="addLoanDlg" class="wide flex-dlg">
     <div class="dlg-head-sticky">
       <h3>➕ Add loan</h3>
       <div class="acts">
@@ -290,6 +291,103 @@
       <div class="body scroll" id="debtorsBody"></div></div>
   </section>
 
+  <!-- SARI-SARI STORE -->
+  <section id="p-sari" class="hide">
+    <div class="panel"><h3>📦 Inventory <span style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="sm secondary" type="button" onclick="$('storeReceiptFile').click()">📷 Upload Screenshot (restock)</button>
+        <input type="file" id="storeReceiptFile" accept="image/*" style="display:none">
+        <button class="sm" type="button" onclick="openAddStoreItem()">+ Add Item</button>
+        <button class="sm primary" type="button" onclick="openRecordSale()">🛒 Record Sale</button>
+      </span></h3>
+      <div id="storeReceiptMsg" class="msg" style="margin:0 14px 8px"></div>
+      <div class="body scroll" id="storeItemsBody"></div>
+    </div>
+    <div class="panel"><h3>🧾 Store Utang <button class="sm" type="button" onclick="openAddStoreDebtor()">+ Add Customer</button></h3>
+      <div class="body scroll" id="storeDebtorsBody"></div>
+    </div>
+  </section>
+
+  <!-- ADD/EDIT STORE ITEM -->
+  <dialog id="storeItemDlg">
+    <div class="dlg-head-sticky">
+      <h3 id="storeItemDlgTitle">+ Add Item</h3>
+      <div class="acts">
+        <button type="button" onclick="$('storeItemDlg').close()">Cancel</button>
+        <button class="primary" onclick="saveStoreItem()">Save</button>
+      </div>
+    </div>
+    <div class="dlg-scroll-body">
+      <label>Item Name</label>
+      <input type="text" id="si_name" placeholder="e.g. Lucky Me Pancit Canton">
+      <label>Cost Price (₱) — how much you bought it for</label>
+      <input type="number" id="si_cost" min="0" step="0.01" placeholder="0.00">
+      <label>Selling Price (₱) — how much you sell it for</label>
+      <input type="number" id="si_price" min="0" step="0.01" placeholder="0.00">
+      <label>Stock Quantity</label>
+      <input type="number" id="si_stock" min="0" step="1" placeholder="0">
+      <div id="storeItemMsg" class="msg"></div>
+    </div>
+  </dialog>
+
+  <!-- RECORD SALE -->
+  <dialog id="recordSaleDlg">
+    <div class="dlg-head-sticky">
+      <h3>🛒 Record Sale</h3>
+      <div class="acts">
+        <button type="button" onclick="$('recordSaleDlg').close()">Cancel</button>
+        <button class="primary" onclick="submitRecordSale()">Save</button>
+      </div>
+    </div>
+    <div class="dlg-scroll-body">
+      <label>Item</label>
+      <select id="rs_item" onchange="updateRecordSalePreview()"></select>
+      <label>Quantity</label>
+      <input type="number" id="rs_qty" min="1" step="1" value="1" oninput="updateRecordSalePreview()">
+      <div id="rs_hint" class="msg" style="margin:-4px 0 8px"></div>
+      <label>Payment</label>
+      <div style="display:flex;gap:16px;align-items:center;margin:-2px 0 8px">
+        <span style="display:flex;align-items:center;gap:4px"><input type="radio" name="rs_pay" value="cash" id="rs_payCash" checked onchange="toggleRecordSalePayType()" style="width:auto"> Cash</span>
+        <span style="display:flex;align-items:center;gap:4px"><input type="radio" name="rs_pay" value="utang" id="rs_payUtang" onchange="toggleRecordSalePayType()" style="width:auto"> Utang</span>
+      </div>
+      <div id="rs_debtorWrap" style="display:none">
+        <label>Customer Name</label>
+        <input type="text" id="rs_debtorName" list="storeDebtorNames" placeholder="e.g. Nene">
+        <datalist id="storeDebtorNames"></datalist>
+      </div>
+      <div id="recordSaleMsg" class="msg"></div>
+    </div>
+  </dialog>
+
+  <!-- ADD STORE DEBTOR -->
+  <dialog id="storeDebtorDlg">
+    <h3>+ Add Customer</h3>
+    <label>Name</label>
+    <input type="text" id="sd_name" placeholder="e.g. Nene">
+    <label>Contact No. (optional)</label>
+    <input type="text" id="sd_contact" placeholder="09xx xxx xxxx">
+    <div class="acts" style="justify-content:flex-start">
+      <button type="button" onclick="$('storeDebtorDlg').close()">Cancel</button>
+      <button class="primary" onclick="saveStoreDebtor()">Save</button>
+    </div>
+    <div id="storeDebtorMsg" class="msg"></div>
+  </dialog>
+
+  <!-- RESTOCK REVIEW (from screenshot) -->
+  <dialog id="restockReviewDlg" class="wide flex-dlg">
+    <div class="dlg-head-sticky">
+      <h3>📷 Review Restock</h3>
+      <div class="acts">
+        <button type="button" onclick="$('restockReviewDlg').close()">Cancel</button>
+        <button class="primary" onclick="saveRestockReview()">Save All</button>
+      </div>
+    </div>
+    <div class="dlg-scroll-body">
+      <p class="msg" style="margin:-4px 0 8px">Check the items read from your screenshot before saving — an item already in your Inventory (matched by name) gets its Cost Price updated and this quantity added to its Stock; a new name creates a new item. Fill in the Selling Price for anything new.</p>
+      <div class="scroll"><table><thead><tr><th>Item</th><th class="n">Cost (₱)</th><th class="n">Qty Bought</th><th class="n">Selling Price (₱)</th><th></th></tr></thead><tbody id="restockRows"></tbody></table></div>
+      <div id="restockReviewMsg" class="msg" style="margin-top:8px"></div>
+    </div>
+  </dialog>
+
   <!-- MONTHLY -->
   <section id="p-monthly" class="hide">
     <div id="monthlyPanels"></div>
@@ -325,6 +423,7 @@
   <div class="navbrand"><div class="bl">💸</div><b>DEBT MONITOR</b></div>
   <button data-go="dashboard" class="on"><span>📊</span>Dashboard</button>
   <button data-go="debtors"><span>👥</span>Debtors</button>
+  <button data-go="sari"><span>🏪</span>Sari-Sari Store</button>
   <button data-go="settings"><span>⚙️</span>Settings</button>
   <div class="navuser">👤 <b id="navWho"></b><button id="navLogout">Log out</button></div>
 </nav>
@@ -334,6 +433,7 @@
 
 <script>
   var sb = null, DEBTS = [], INSTALLMENTS = [], shown = false;
+  var STORE_ITEMS = [], STORE_DEBTORS = [], STORE_SALES = [], STORE_PAYMENTS = [];
   var $ = function (id) { return document.getElementById(id); };
   function peso(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -432,7 +532,7 @@
   window.addEventListener('resize', alignNav);
   document.querySelectorAll('[data-go]').forEach(function (b) {
     b.onclick = function () {
-      ['dashboard', 'debtors', 'settings'].forEach(function (p) { $('p-' + p).classList.toggle('hide', p !== b.dataset.go); });
+      ['dashboard', 'debtors', 'sari', 'settings'].forEach(function (p) { $('p-' + p).classList.toggle('hide', p !== b.dataset.go); });
       document.querySelectorAll('[data-go]').forEach(function (x) { x.classList.toggle('on', x === b); });
       window.scrollTo(0, 0); alignNav();
     };
@@ -447,7 +547,25 @@
       if (r[0].error || r[1].error) { alert('Error loading data: ' + ((r[0].error || r[1].error).message)); return; }
       DEBTS = r[0].data || []; INSTALLMENTS = r[1].data || [];
       renderAll();
+      loadStoreData();
     });
+  }
+  // Loaded separately (and tolerant of errors) so the core Debt Monitoring features keep
+  // working even before the Sari-Sari Store SQL has been run — the tab just stays empty.
+  function loadStoreData() {
+    Promise.all([
+      sb.from('store_items').select('*').order('name', { ascending: true }),
+      sb.from('store_debtors').select('*').order('name', { ascending: true }),
+      sb.from('store_sales').select('*').order('sold_at', { ascending: false }),
+      sb.from('store_payments').select('*').order('paid_at', { ascending: false })
+    ]).then(function (r) {
+      STORE_ITEMS = (r[0] && !r[0].error && r[0].data) || [];
+      STORE_DEBTORS = (r[1] && !r[1].error && r[1].data) || [];
+      STORE_SALES = (r[2] && !r[2].error && r[2].data) || [];
+      STORE_PAYMENTS = (r[3] && !r[3].error && r[3].data) || [];
+      renderStoreItems();
+      renderStoreDebtors();
+    }, function () { /* store_* tables not set up yet — ignore, leave the tab empty */ });
   }
   function renderAll() {
     fillDebtorNames();
@@ -457,6 +575,267 @@
   function fillDebtorNames() {
     var names = {}; DEBTS.forEach(function (d) { if (d.debtor_name) names[d.debtor_name.trim()] = true; });
     $('debtorNames').innerHTML = Object.keys(names).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+  }
+
+  /* ---------- Sari-Sari Store ---------- */
+  function computeStoreDebtorBalance(debtorId) {
+    var owed = STORE_SALES.filter(function (s) { return s.debtor_id === debtorId && s.payment_type === 'utang'; })
+      .reduce(function (sum, s) { return sum + (Number(s.total_amount) || 0); }, 0);
+    var paid = STORE_PAYMENTS.filter(function (p) { return p.debtor_id === debtorId; })
+      .reduce(function (sum, p) { return sum + (Number(p.amount) || 0); }, 0);
+    return r2(owed - paid);
+  }
+  function renderStoreItems() {
+    var rows = STORE_ITEMS.map(function (it) {
+      var margin = r2((Number(it.selling_price) || 0) - (Number(it.cost_price) || 0));
+      return '<tr><td><b>' + esc(it.name) + '</b></td>' +
+        '<td class="n">' + peso(it.cost_price) + '</td>' +
+        '<td class="n">' + peso(it.selling_price) + '</td>' +
+        '<td class="n">' + peso(margin) + '</td>' +
+        '<td class="n">' + (Number(it.stock_qty) || 0) + '</td>' +
+        '<td><button class="sm" type="button" onclick="editStoreItemClick(\'' + it.id + '\')">Edit</button> <button class="sm danger" type="button" onclick="deleteStoreItemClick(\'' + it.id + '\')">Delete</button></td></tr>';
+    }).join('');
+    $('storeItemsBody').innerHTML = STORE_ITEMS.length
+      ? '<table><thead><tr><th>Item</th><th class="n">Cost</th><th class="n">Selling</th><th class="n">Margin</th><th class="n">Stock</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
+      : '<div class="empty">No items yet — click "+ Add Item", or upload a screenshot of your purchase receipt to restock.</div>';
+  }
+  var editingStoreItemId = null;
+  function openAddStoreItem() {
+    editingStoreItemId = null;
+    $('storeItemDlgTitle').textContent = '+ Add Item';
+    $('si_name').value = ''; $('si_cost').value = ''; $('si_price').value = ''; $('si_stock').value = '';
+    $('storeItemMsg').textContent = '';
+    $('storeItemDlg').showModal();
+  }
+  function editStoreItemClick(id) {
+    var it = STORE_ITEMS.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    editingStoreItemId = id;
+    $('storeItemDlgTitle').textContent = 'Edit Item';
+    $('si_name').value = it.name || '';
+    $('si_cost').value = it.cost_price != null ? it.cost_price : '';
+    $('si_price').value = it.selling_price != null ? it.selling_price : '';
+    $('si_stock').value = it.stock_qty != null ? it.stock_qty : '';
+    $('storeItemMsg').textContent = '';
+    $('storeItemDlg').showModal();
+  }
+  function saveStoreItem() {
+    var name = $('si_name').value.trim();
+    if (!name) { setMsg('storeItemMsg', 'Item name is required.'); return; }
+    var row = {
+      name: name, cost_price: parseFloat($('si_cost').value) || 0,
+      selling_price: parseFloat($('si_price').value) || 0, stock_qty: parseFloat($('si_stock').value) || 0
+    };
+    setMsg('storeItemMsg', 'Saving…', true);
+    var req = editingStoreItemId ? sb.from('store_items').update(row).eq('id', editingStoreItemId) : sb.from('store_items').insert(row);
+    req.then(function (r) {
+      if (r.error) { setMsg('storeItemMsg', r.error.message); return; }
+      $('storeItemDlg').close();
+      loadStoreData();
+    });
+  }
+  function deleteStoreItemClick(id) {
+    var it = STORE_ITEMS.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    $('dlgTitle').textContent = 'Delete item — ' + it.name;
+    $('dlgBody').innerHTML = '<p class="msg err">This permanently deletes this item from your inventory. Past sales records are kept. This cannot be undone.</p>';
+    $('dlgMsg').textContent = '';
+    $('dlgCancel').style.display = ''; $('dlgSave').textContent = 'Delete';
+    dlgSubmit = function () {
+      return sb.from('store_items').delete().eq('id', id).then(function (r) {
+        if (r.error) return r.error.message;
+        loadStoreData();
+        return null;
+      });
+    };
+    $('dlg').showModal();
+  }
+  function renderStoreDebtors() {
+    var rows = STORE_DEBTORS.map(function (d) {
+      var bal = computeStoreDebtorBalance(d.id);
+      return '<tr><td><b>' + esc(d.name) + '</b>' + (d.contact ? '<small>' + esc(d.contact) + '</small>' : '') + '</td>' +
+        '<td class="n">' + peso(bal) + '</td>' +
+        '<td><button class="sm primary" type="button" onclick="payStoreDebtorClick(\'' + d.id + '\')"' + (bal <= 0 ? ' disabled' : '') + '>💵 Pay</button></td></tr>';
+    }).join('');
+    $('storeDebtorsBody').innerHTML = STORE_DEBTORS.length
+      ? '<table><thead><tr><th>Customer</th><th class="n">Utang Balance</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
+      : '<div class="empty">No store customers yet — click "+ Add Customer", or they\'ll be added automatically the first time you Record a Sale on Utang.</div>';
+    $('storeDebtorNames').innerHTML = STORE_DEBTORS.map(function (d) { return '<option value="' + esc(d.name) + '">'; }).join('');
+  }
+  function openAddStoreDebtor() {
+    $('sd_name').value = ''; $('sd_contact').value = ''; $('storeDebtorMsg').textContent = '';
+    $('storeDebtorDlg').showModal();
+  }
+  function saveStoreDebtor() {
+    var name = $('sd_name').value.trim();
+    if (!name) { setMsg('storeDebtorMsg', 'Name is required.'); return; }
+    setMsg('storeDebtorMsg', 'Saving…', true);
+    sb.from('store_debtors').insert({ name: name, contact: $('sd_contact').value.trim() }).then(function (r) {
+      if (r.error) { setMsg('storeDebtorMsg', r.error.message); return; }
+      $('storeDebtorDlg').close();
+      loadStoreData();
+    });
+  }
+  function payStoreDebtorClick(debtorId) {
+    var d = STORE_DEBTORS.filter(function (x) { return x.id === debtorId; })[0]; if (!d) return;
+    var bal = computeStoreDebtorBalance(debtorId);
+    $('dlgTitle').textContent = 'Pay — ' + d.name;
+    $('dlgBody').innerHTML =
+      '<p class="msg" style="margin:-4px 0 8px">Current utang balance: <b>' + peso(bal) + '</b></p>' +
+      '<label>Amount Paid (₱)</label><input type="number" id="f_payAmt" min="0" step="0.01" value="' + bal + '">' +
+      '<label>Date</label><input type="date" id="f_payDate" value="' + isoToday() + '">' +
+      '<label>Notes (optional)</label><input type="text" id="f_payNotes">';
+    $('dlgMsg').textContent = '';
+    $('dlgCancel').style.display = ''; $('dlgSave').textContent = 'Save';
+    dlgSubmit = function () {
+      var amt = parseFloat($('f_payAmt').value);
+      if (!(amt > 0)) return 'Enter a payment amount above zero.';
+      return sb.from('store_payments').insert({
+        debtor_id: debtorId, amount: amt, paid_at: $('f_payDate').value || isoToday(), notes: $('f_payNotes').value.trim()
+      }).then(function (r) {
+        if (r.error) return r.error.message;
+        loadStoreData();
+        return null;
+      });
+    };
+    $('dlg').showModal();
+  }
+  function openRecordSale() {
+    if (!STORE_ITEMS.length) { alert('Add at least one item to your Inventory first.'); return; }
+    $('rs_item').innerHTML = STORE_ITEMS.map(function (it) {
+      return '<option value="' + it.id + '">' + esc(it.name) + ' (stock: ' + (Number(it.stock_qty) || 0) + ')</option>';
+    }).join('');
+    $('rs_qty').value = '1';
+    $('rs_payCash').checked = true;
+    $('rs_debtorName').value = '';
+    toggleRecordSalePayType();
+    $('recordSaleMsg').textContent = '';
+    updateRecordSalePreview();
+    $('recordSaleDlg').showModal();
+  }
+  function toggleRecordSalePayType() {
+    $('rs_debtorWrap').style.display = $('rs_payUtang').checked ? '' : 'none';
+  }
+  function updateRecordSalePreview() {
+    var it = STORE_ITEMS.filter(function (x) { return x.id === $('rs_item').value; })[0];
+    var qty = parseFloat($('rs_qty').value) || 0;
+    if (!it) { $('rs_hint').textContent = ''; return; }
+    var total = r2((Number(it.selling_price) || 0) * qty);
+    var stock = Number(it.stock_qty) || 0;
+    $('rs_hint').textContent = 'Unit price: ' + peso(it.selling_price) + ' • Total: ' + peso(total) + (qty > stock ? ' • ⚠ Only ' + stock + ' left in stock' : '');
+  }
+  function submitRecordSale() {
+    var it = STORE_ITEMS.filter(function (x) { return x.id === $('rs_item').value; })[0];
+    if (!it) { setMsg('recordSaleMsg', 'Pick an item.'); return; }
+    var qty = parseFloat($('rs_qty').value);
+    if (!(qty > 0)) { setMsg('recordSaleMsg', 'Quantity must be above zero.'); return; }
+    var stock = Number(it.stock_qty) || 0;
+    if (qty > stock) { setMsg('recordSaleMsg', 'Only ' + stock + ' left in stock — lower the quantity or restock first.'); return; }
+    var isUtang = $('rs_payUtang').checked;
+    var debtorName = isUtang ? $('rs_debtorName').value.trim() : '';
+    if (isUtang && !debtorName) { setMsg('recordSaleMsg', 'Customer name is required for Utang.'); return; }
+    var unitPrice = Number(it.selling_price) || 0;
+    var total = r2(unitPrice * qty);
+    setMsg('recordSaleMsg', 'Saving…', true);
+
+    var withDebtor = function (debtorId) {
+      return sb.from('store_sales').insert({
+        item_id: it.id, item_name: it.name, quantity: qty, unit_cost: Number(it.cost_price) || 0,
+        unit_price: unitPrice, total_amount: total, payment_type: isUtang ? 'utang' : 'cash',
+        debtor_id: debtorId || null
+      }).then(function (r) {
+        if (r.error) { setMsg('recordSaleMsg', r.error.message); return; }
+        return sb.from('store_items').update({ stock_qty: r2(stock - qty) }).eq('id', it.id).then(function (r2b) {
+          if (r2b.error) { setMsg('recordSaleMsg', r2b.error.message); return; }
+          $('recordSaleDlg').close();
+          loadStoreData();
+        });
+      });
+    };
+
+    if (!isUtang) { withDebtor(null); return; }
+    var existing = STORE_DEBTORS.filter(function (d) { return d.name.trim().toLowerCase() === debtorName.toLowerCase(); })[0];
+    if (existing) { withDebtor(existing.id); return; }
+    sb.from('store_debtors').insert({ name: debtorName }).select().single().then(function (r) {
+      if (r.error) { setMsg('recordSaleMsg', r.error.message); return; }
+      withDebtor(r.data ? r.data.id : null);
+    });
+  }
+
+  /* ---------- Restock from screenshot ---------- */
+  var restockRows = [];
+  $('storeReceiptFile').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setMsg('storeReceiptMsg', 'Reading screenshot…', true);
+    fileToBase64(file).then(function (b64) {
+      return fetch(SUPABASE_URL + '/functions/v1/read-store-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
+        body: JSON.stringify({ image: b64, mimeType: file.type || 'image/png' })
+      });
+    }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); }).then(function (res) {
+      if (!res.ok || res.data.error) { setMsg('storeReceiptMsg', 'Could not read the screenshot: ' + (res.data.error || 'unknown error')); return; }
+      var items = Array.isArray(res.data.items) ? res.data.items : [];
+      if (!items.length) { setMsg('storeReceiptMsg', 'Could not find any items in that screenshot.'); return; }
+      setMsg('storeReceiptMsg', '', true);
+      openRestockReview(items);
+    }).catch(function (err) {
+      setMsg('storeReceiptMsg', 'Could not reach the screenshot reader: ' + (err && err.message ? err.message : err));
+    });
+  });
+  function openRestockReview(items) {
+    restockRows = items.filter(function (it) { return it && it.name; }).map(function (it) {
+      var existing = STORE_ITEMS.filter(function (x) { return x.name.trim().toLowerCase() === String(it.name).trim().toLowerCase(); })[0];
+      return {
+        name: it.name, cost: it.cost_price != null ? it.cost_price : '', qty: it.quantity != null ? it.quantity : 1,
+        price: existing ? existing.selling_price : '', matchedId: existing ? existing.id : null
+      };
+    });
+    renderRestockRows();
+    $('restockReviewMsg').textContent = '';
+    $('restockReviewDlg').showModal();
+  }
+  function renderRestockRows() {
+    $('restockRows').innerHTML = restockRows.map(function (row, i) {
+      return '<tr>' +
+        '<td><input type="text" data-rr="' + i + '" data-f="name" value="' + esc(row.name) + '" style="min-width:160px">' +
+        (row.matchedId ? '<div class="msg ok" style="margin:2px 0 0">matches existing item — will update</div>' : '<div class="msg" style="margin:2px 0 0">new item</div>') + '</td>' +
+        '<td><input type="number" min="0" step="0.01" data-rr="' + i + '" data-f="cost" value="' + esc(row.cost) + '" style="width:90px;text-align:right"></td>' +
+        '<td><input type="number" min="0" step="1" data-rr="' + i + '" data-f="qty" value="' + esc(row.qty) + '" style="width:70px;text-align:right"></td>' +
+        '<td><input type="number" min="0" step="0.01" data-rr="' + i + '" data-f="price" value="' + esc(row.price) + '" placeholder="0.00" style="width:90px;text-align:right"></td>' +
+        '<td><button type="button" class="sm danger" data-rrm="' + i + '">✕</button></td></tr>';
+    }).join('');
+  }
+  $('restockRows').addEventListener('input', function (e) {
+    var i = e.target.getAttribute('data-rr'), f = e.target.getAttribute('data-f');
+    if (i === null) return;
+    restockRows[+i][f] = e.target.value;
+  });
+  $('restockRows').addEventListener('click', function (e) {
+    var rm = e.target.getAttribute('data-rrm');
+    if (rm !== null) { restockRows.splice(+rm, 1); renderRestockRows(); }
+  });
+  function saveRestockReview() {
+    var rows = restockRows.filter(function (r) { return String(r.name).trim(); });
+    if (!rows.length) { setMsg('restockReviewMsg', 'Nothing to save.'); return; }
+    setMsg('restockReviewMsg', 'Saving…', true);
+    var ops = rows.map(function (row) {
+      var cost = parseFloat(row.cost) || 0, qty = parseFloat(row.qty) || 0, price = parseFloat(row.price) || 0;
+      var existing = row.matchedId ? STORE_ITEMS.filter(function (x) { return x.id === row.matchedId; })[0] : null;
+      if (existing) {
+        var newStock = r2((Number(existing.stock_qty) || 0) + qty);
+        var patch = { cost_price: cost, stock_qty: newStock };
+        if (row.price !== '' && row.price != null) patch.selling_price = price;
+        return sb.from('store_items').update(patch).eq('id', existing.id);
+      }
+      return sb.from('store_items').insert({ name: row.name.trim(), cost_price: cost, selling_price: price, stock_qty: qty });
+    });
+    Promise.all(ops).then(function (results) {
+      var errRow = results.filter(function (r) { return r && r.error; })[0];
+      if (errRow) { setMsg('restockReviewMsg', errRow.error.message); return; }
+      $('restockReviewDlg').close();
+      loadStoreData();
+    });
   }
 
   /* ---------- fixed-schedule cash loan math ---------- */
