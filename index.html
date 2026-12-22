@@ -195,13 +195,20 @@
 
   <!-- DASHBOARD -->
   <section id="p-dashboard">
+    <div class="kpis">
+      <div class="kpi k-red" id="kpiOverdue" onclick="showLoanStatusPopup('Overdue')"><div class="ic">⏰</div><div><h4>Overdue</h4><div class="v" id="statOverdue">0</div></div></div>
+      <div class="kpi k-orange" id="kpiDueSoon" onclick="showLoanStatusPopup('Due Soon')"><div class="ic">📅</div><div><h4>Due Soon</h4><div class="v" id="statDueSoon">0</div></div></div>
+      <div class="kpi k-blue" id="kpiTotalOwed"><div class="ic">💰</div><div><h4>Total Owed</h4><div class="v" id="statTotalOwed">₱0.00</div></div></div>
+      <div class="kpi k-grn" id="kpiTotalPaid"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
+    </div>
+
     <div class="analytics-grid">
       <div class="panel"><h3>🍩 Debt Breakdown</h3><div class="body" id="debtBreakdownBody"></div></div>
       <div class="panel"><h3>📈 Debt Trend (Total Due / Month)</h3><div class="body" id="debtTrendBody"></div></div>
     </div>
     <div class="analytics-grid">
       <div class="panel"><h3>🏆 Top Debtors</h3><div class="body" id="topDebtorsBody"></div></div>
-      <div class="panel"><h3>🔔 Alerts &amp; Reminders <button class="sm" type="button" onclick="setLoansFilter('Overdue')">View All →</button></h3><div class="body" id="alertsBody"></div></div>
+      <div class="panel"><h3>🔔 Alerts &amp; Reminders <button class="sm" type="button" onclick="showLoanStatusPopup('Overdue')">View All →</button></h3><div class="body" id="alertsBody"></div></div>
     </div>
   </section>
 
@@ -301,12 +308,6 @@
 
   <!-- DEBTORS -->
   <section id="p-debtors" class="hide">
-    <div class="kpis">
-      <div class="kpi k-red" id="kpiOverdue" onclick="setLoansFilter('Overdue')"><div class="ic">⏰</div><div><h4>Overdue</h4><div class="v" id="statOverdue">0</div></div></div>
-      <div class="kpi k-orange" id="kpiDueSoon" onclick="setLoansFilter('Due Soon')"><div class="ic">📅</div><div><h4>Due Soon</h4><div class="v" id="statDueSoon">0</div></div></div>
-      <div class="kpi k-blue" id="kpiTotalOwed" onclick="setLoansFilter(null)"><div class="ic">💰</div><div><h4>Total Owed</h4><div class="v" id="statTotalOwed">₱0.00</div></div></div>
-      <div class="kpi k-grn" id="kpiTotalPaid" onclick="setLoansFilter(null)"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
-    </div>
     <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
       <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#e6effb;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
       <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
@@ -478,7 +479,7 @@
 <nav id="nav" class="hide">
   <div class="navbrand"><div class="bl">💸</div><b>DEBT MONITOR</b></div>
   <button data-go="dashboard" class="on"><span>📊</span>Dashboard</button>
-  <button data-go="debtors"><span>👥</span>Loans</button>
+  <button data-go="debtors"><span>👥</span>Loan/Swipes</button>
   <button data-go="sari"><span>🏪</span>Sari-Sari Store</button>
   <button data-go="settings"><span>⚙️</span>Settings</button>
   <div class="navuser">👤 <b id="navWho"></b><button id="navLogout">Log out</button></div>
@@ -1599,6 +1600,19 @@
     }).join('');
   }
   /* ---------- Alerts & Reminders (Overdue + Due Soon) ---------- */
+  function loanAlertRowHtml(loan) {
+    var status = loanDisplayStatus(loan);
+    var bal = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
+    var dd = loan.nextDueDate ? (loan.nextDueDate instanceof Date ? loan.nextDueDate : dateOnly(loan.nextDueDate)) : null;
+    var daysText = '';
+    if (loan.loanType === 'legacy' && status === 'Overdue') {
+      daysText = 'overdue now';
+    } else if (dd) {
+      var days = Math.round((dd.getTime() - todayMidnight().getTime()) / 86400000);
+      daysText = days < 0 ? ((-days) + ' day' + (-days === 1 ? '' : 's') + ' overdue') : (days === 0 ? 'due today' : ('due in ' + days + ' day' + (days === 1 ? '' : 's')));
+    } else if (status === 'Overdue') daysText = 'overdue now';
+    return '<div class="alert-row"><div><b>' + esc(loan.debtorName) + '</b><small>' + esc(loan.platform || 'Cash') + ' · ' + peso(bal) + '</small></div><span class="pill s-' + status.replace(' ', '') + '">' + status + (daysText ? ' · ' + daysText : '') + '</span></div>';
+  }
   function renderAlerts() {
     var el = $('alertsBody');
     var loans = getAllLoans().filter(function (l) { var s = loanDisplayStatus(l); return s === 'Overdue' || s === 'Due Soon'; });
@@ -1609,19 +1623,18 @@
       return 0;
     });
     var top = loans.slice(0, 5);
-    el.innerHTML = top.map(function (loan) {
-      var status = loanDisplayStatus(loan);
-      var bal = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
-      var dd = loan.nextDueDate ? (loan.nextDueDate instanceof Date ? loan.nextDueDate : dateOnly(loan.nextDueDate)) : null;
-      var daysText = '';
-      if (loan.loanType === 'legacy' && status === 'Overdue') {
-        daysText = 'overdue now';
-      } else if (dd) {
-        var days = Math.round((dd.getTime() - todayMidnight().getTime()) / 86400000);
-        daysText = days < 0 ? ((-days) + ' day' + (-days === 1 ? '' : 's') + ' overdue') : (days === 0 ? 'due today' : ('due in ' + days + ' day' + (days === 1 ? '' : 's')));
-      } else if (status === 'Overdue') daysText = 'overdue now';
-      return '<div class="alert-row"><div><b>' + esc(loan.debtorName) + '</b><small>' + esc(loan.platform || 'Cash') + ' · ' + peso(bal) + '</small></div><span class="pill s-' + status.replace(' ', '') + '">' + status + (daysText ? ' · ' + daysText : '') + '</span></div>';
-    }).join('');
+    el.innerHTML = top.map(loanAlertRowHtml).join('');
+  }
+  // Quick-glance popup for the Overdue / Due Soon KPI cards — keeps the user
+  // on the Dashboard instead of jumping to the Loan/Swipes tab. The popup has
+  // a link at the bottom to actually manage (Pay/Edit) those loans there.
+  function showLoanStatusPopup(status) {
+    var loans = getAllLoans().filter(function (l) { return loanDisplayStatus(l) === status; });
+    var title = (status === 'Overdue' ? '⏰ Overdue Loans' : '📅 Due Soon Loans');
+    if (!loans.length) { openInfoDialog(title, '<div class="empty">No ' + esc(status.toLowerCase()) + ' loans right now. 🎉</div>'); return; }
+    var rows = loans.map(loanAlertRowHtml).join('');
+    openInfoDialog(title, '<div class="scroll" style="max-height:50vh">' + rows + '</div>' +
+      '<div style="margin-top:12px;text-align:right"><a href="javascript:void(0)" onclick="$(\'dlg\').close(); setLoansFilter(\'' + status + '\')" style="font-weight:700;color:var(--navy2)">Manage these in Loan/Swipes →</a></div>');
   }
   /* ---------- unified "Loans Monitoring" table (one row per loan) ---------- */
   function getAllLoans() {
