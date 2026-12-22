@@ -258,7 +258,7 @@
         <div style="flex:1;min-width:140px"><label style="margin-top:8px">Due</label><select id="cashDueDay" onchange="updateCashInterestCalc()"></select></div>
       </div>
 
-      <label>Monthly Amortization (₱) — automatic</label>
+      <label id="cashMonthlyAmortLabel">Monthly Amortization (₱) — automatic</label>
       <input type="text" id="cashMonthlyAmort" readonly style="background:#e4edfa">
       <div id="cashInterestHint" class="msg" style="margin-top:6px"></div>
     </div>
@@ -532,14 +532,46 @@
     var method = $('cashMethod').value;
     $('cashRateField').style.display = method === 'none' ? 'none' : '';
     $('cashMonthsWrap').style.display = method === 'interest_only' ? 'none' : '';
-    $('cashInterestModeWrap').style.display = method === 'interest_only' ? '' : 'none';
-    if (method !== 'interest_only' && $('cashInterestModeFixed').checked) { $('cashInterestModePercent').checked = true; toggleCashInterestMode(); }
+    $('cashInterestModeWrap').style.display = method === 'none' ? 'none' : '';
+    if (method === 'none' && $('cashInterestModeFixed').checked) { $('cashInterestModePercent').checked = true; }
+    toggleCashInterestMode();
   }
   function toggleCashInterestMode() {
     var fixed = $('cashInterestModeFixed').checked;
-    $('cashRateLabel').textContent = fixed ? 'Monthly Amount (₱)' : 'Interest (%) per month';
+    var method = $('cashMethod').value;
+    var isScheduleMethod = method !== 'interest_only' && method !== 'none';
+    $('cashRateLabel').textContent = !fixed ? 'Interest (%) per month' : (method === 'interest_only' ? 'Monthly Interest Amount (₱)' : 'Monthly Amortization (₱)');
     $('cashInterestPercent').placeholder = fixed ? '0.00' : '0';
+    $('cashMonthlyAmortLabel').textContent = (fixed && isScheduleMethod) ? 'Monthly Amortization (₱) — confirmed' : 'Monthly Amortization (₱) — automatic';
     updateCashInterestCalc();
+  }
+  // Solves (by bisection — there's no closed-form inverse) for the monthly interest
+  // rate (%) that makes a Diminishing-balance schedule's payment equal targetPayment,
+  // so the user can type the amortization they want and let the rate follow it.
+  function solveMonthlyRateForPayment(principal, targetPayment, numPayments) {
+    if (!(principal > 0) || !(numPayments > 0)) return 0;
+    var minPayment = principal / numPayments;
+    if (!(targetPayment > minPayment)) return 0;
+    var lo = 0, hi = 2;
+    for (var i = 0; i < 60; i++) {
+      var mid = (lo + hi) / 2;
+      var pay = mid > 0 ? principal * mid / (1 - Math.pow(1 + mid, -numPayments)) : minPayment;
+      if (pay < targetPayment) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2 * 100;
+  }
+  // Shared by the live preview and Save, so what gets stored always matches what was
+  // previewed. method/rateOrAmt/fixedMode/period mirror the Add Loan form's own fields.
+  function computeCashEffRate(method, principal, rateOrAmt, fixedMode, period) {
+    if (method === 'none') return 0;
+    if (method === 'interest_only') return fixedMode ? (principal > 0 ? r2(rateOrAmt / principal * 100) : 0) : rateOrAmt;
+    if (!fixedMode) return rateOrAmt;
+    if (!(period > 0) || !(principal > 0)) return 0;
+    if (method === 'flat') {
+      var r = ((rateOrAmt * period) - principal) / (principal * period) * 100;
+      return r >= 0 ? r : 0;
+    }
+    return solveMonthlyRateForPayment(principal, rateOrAmt, period);
   }
   var itemRows = [];
   function addItemRow(name, price, debtor) {
@@ -586,23 +618,25 @@
   $('regMonths').addEventListener('change', updateRegAmortPreview);
   function updateCashInterestCalc() {
     var principal = parseFloat($('cashPrincipal').value) || 0;
-    var rate = parseFloat($('cashInterestPercent').value) || 0;
+    var rateOrAmt = parseFloat($('cashInterestPercent').value) || 0;
     var method = $('cashMethod').value;
     var period = parseFloat($('cashLoanPeriod').value) || 0;
+    var fixedMode = $('cashInterestModeFixed').checked;
     if (!(principal > 0)) { $('cashInterestHint').textContent = ''; $('cashMonthlyAmort').value = ''; return; }
     if (method === 'interest_only') {
-      var fixedMode = $('cashInterestModeFixed').checked;
-      var monthly = fixedMode ? r2(rate) : r2(principal * rate / 100);
-      $('cashInterestHint').textContent = 'Open-ended — pay the interest (' + peso(monthly) + '/month) anytime, and the principal whenever you like. Shows on the Dashboard once a payment is due.' + (fixedMode && principal > 0 ? ' (equivalent to ' + (monthly / principal * 100).toFixed(2) + '%/month.)' : '');
+      var ioRate = computeCashEffRate('interest_only', principal, rateOrAmt, fixedMode, period);
+      var monthly = r2(principal * ioRate / 100);
+      $('cashInterestHint').textContent = 'Open-ended — pay the interest (' + peso(monthly) + '/month) anytime, and the principal whenever you like. Shows on the Dashboard once a payment is due.' + (fixedMode && principal > 0 ? ' (equivalent to ' + ioRate.toFixed(2) + '%/month.)' : '');
       $('cashMonthlyAmort').value = monthly ? monthly.toFixed(2) : '';
       return;
     }
-    var effMethod = method === 'diminishing' ? 'diminishing' : 'flat';
-    var effRate = method === 'none' ? 0 : rate;
     if (!(period > 0)) { $('cashInterestHint').textContent = 'Pick Months to Pay to see the schedule.'; $('cashMonthlyAmort').value = ''; return; }
+    var effMethod = method === 'diminishing' ? 'diminishing' : 'flat';
+    var effRate = computeCashEffRate(method, principal, rateOrAmt, fixedMode, period);
     var sc = computeFixedScheduleLoan(principal, effRate, effMethod, period, 'monthly', new Date());
     var label = method === 'none' ? 'No interest' : (method === 'flat' ? 'Flat / Add-on' : 'Diminishing');
-    $('cashInterestHint').textContent = label + ' • ' + sc.numPayments + ' monthly payment(s) of ' + peso(sc.paymentAmount) + ' • Total interest: ' + peso(sc.totalInterest) + ' • Total repayment: ' + peso(sc.totalRepayment);
+    var rateNote = (method !== 'none' && fixedMode) ? (' (≈ ' + effRate.toFixed(2) + '%/month)') : '';
+    $('cashInterestHint').textContent = label + rateNote + ' • ' + sc.numPayments + ' monthly payment(s) of ' + peso(sc.paymentAmount) + ' • Total interest: ' + peso(sc.totalInterest) + ' • Total repayment: ' + peso(sc.totalRepayment);
     $('cashMonthlyAmort').value = sc.paymentAmount.toFixed(2);
   }
   ['cashPrincipal', 'cashInterestPercent', 'cashLoanPeriod'].forEach(function (id) { $(id).addEventListener('input', updateCashInterestCalc); $(id).addEventListener('change', updateCashInterestCalc); });
@@ -633,9 +667,9 @@
       if (!(principal > 0)) { setMsg('saveDebtMsg', 'Amount is required for a Cash loan.'); return; }
       row.total_amount = principal;
       row.item = '';
+      var fixedMode = $('cashInterestModeFixed').checked;
       if (uiMethod === 'interest_only') {
-        var fixedMode = $('cashInterestModeFixed').checked;
-        var ioEffRate = fixedMode ? (principal > 0 ? r2(rate / principal * 100) : 0) : rate;
+        var ioEffRate = computeCashEffRate('interest_only', principal, rate, fixedMode, period);
         row.date_added = applyDueDay(dateReleased, dueDay).toISOString();
         row.interest_rate = ioEffRate;
         row.interest_method = 'interest_only';
@@ -643,7 +677,7 @@
       } else {
         if (!(period > 0)) { setMsg('saveDebtMsg', 'Pick Months to Pay.'); return; }
         var method = uiMethod === 'diminishing' ? 'diminishing' : 'flat';
-        var effRate = uiMethod === 'none' ? 0 : rate;
+        var effRate = computeCashEffRate(uiMethod, principal, rate, fixedMode, period);
         row.date_added = dateReleased.toISOString();
         row.interest_rate = effRate;
         row.interest_method = method;
@@ -1224,6 +1258,8 @@
     var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
     var isCustomPlatform = platforms.indexOf(d.platform) === -1;
     var platOpts = platforms.map(function (p) { var sel = isCustomPlatform ? (p === 'Other') : (p === d.platform); return '<option' + (sel ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+    var showsRate = isCashPlatform(d.platform) && d.interest_method && d.interest_method !== 'none';
+    var hasFixedSchedule = showsRate && INSTALLMENTS.some(function (i) { return i.debt_id === debtId && i.installment_no !== 'Payment'; });
     $('dlgTitle').textContent = 'Edit — ' + d.debtor_name;
     $('dlgBody').innerHTML =
       '<label>Platform</label><select id="f_platform" onchange="toggleEditItemField()">' + platOpts + '</select>' +
@@ -1234,6 +1270,10 @@
       '<label>Date Released / Received</label><input type="date" id="f_dateReleased" value="' + esc((d.date_delivered || '').slice(0, 10)) + '">' +
       '<label>Amount (₱)</label><input id="f_amount" type="number" step="0.01" value="' + esc(d.total_amount != null ? d.total_amount : '') + '">' +
       '<p class="msg" style="margin:-4px 0 6px">Changing the amount only relabels this loan — it does not recompute an already-generated payment schedule. For a different schedule, delete this loan and add it again.</p>' +
+      (showsRate ? ('<label>Interest Rate (%) per month</label><input id="f_interestRate" type="number" min="0" step="0.01" value="' + esc(d.interest_rate != null ? d.interest_rate : '') + '">' +
+        '<p class="msg" style="margin:-4px 0 6px">' + (hasFixedSchedule
+          ? 'Changing this recomputes the amount of the remaining Pending installments, split evenly — any installment already marked Paid keeps its original amount.'
+          : 'Changing this updates the ongoing interest calculation from now on.') + '</p>') : '') +
       '<label>Notes</label><textarea id="f_notes">' + esc(d.notes || '') + '</textarea>';
     $('dlgMsg').textContent = '';
     $('dlgCancel').style.display = ''; $('dlgSave').textContent = 'Save';
@@ -1250,7 +1290,7 @@
       }
       var amountStr = $('f_amount').value;
       var amount = amountStr === '' ? d.total_amount : parseFloat(amountStr);
-      return sb.from('debts').update({
+      var baseUpdate = {
         debtor_name: name,
         contact: $('f_contact').value.trim(),
         platform: platform,
@@ -1258,10 +1298,42 @@
         date_delivered: $('f_dateReleased').value || null,
         total_amount: amount,
         notes: $('f_notes').value.trim()
-      }).eq('id', debtId).then(function (r) {
-        if (r.error) return r.error.message;
-        loadAll();
-        return null;
+      };
+      var finish = function () {
+        return sb.from('debts').update(baseUpdate).eq('id', debtId).then(function (r) {
+          if (r.error) return r.error.message;
+          loadAll();
+          return null;
+        });
+      };
+      if (!showsRate) return finish();
+      var newRate = parseFloat($('f_interestRate').value) || 0;
+      var oldRate = Number(d.interest_rate) || 0;
+      if (newRate === oldRate) return finish();
+      baseUpdate.interest_rate = newRate;
+      if (!hasFixedSchedule) return finish();
+
+      // Fixed-schedule (Flat/Add-on or Diminishing) loan — redistribute the new total
+      // evenly across the still-Pending installments only; Paid ones are untouched.
+      var loan = buildScheduleCashLoan(d);
+      var unpaid = loan.schedule.filter(function (r) { return r.status !== 'Paid'; });
+      var paidSoFar = loan.schedule.reduce(function (s, r) { return s + (r.status === 'Paid' ? r.amount : 0); }, 0);
+      var sc = computeFixedScheduleLoan(Number(d.total_amount) || 0, newRate, d.interest_method, Number(d.loan_period_months) || 0, d.schedule_frequency || 'monthly', new Date());
+      var remainder = r2(sc.totalRepayment - paidSoFar);
+      if (!unpaid.length || remainder < 0) return finish();
+      var per = r2(remainder / unpaid.length);
+      var distributed = 0;
+      var updates = unpaid.map(function (row, idx) {
+        var amt = (idx === unpaid.length - 1) ? r2(remainder - distributed) : per;
+        distributed = r2(distributed + amt);
+        return sb.from('installments').update({ amount_due: amt }).eq('id', row.instId);
+      });
+      return Promise.all(updates).then(function (results) {
+        var errRow = results.filter(function (r) { return r && r.error; })[0];
+        if (errRow) return errRow.error.message;
+        baseUpdate.total_repayment = sc.totalRepayment;
+        baseUpdate.payment_per_schedule = per;
+        return finish();
       });
     };
     $('dlg').showModal();
