@@ -772,12 +772,31 @@
   function applyScreenshotData(d) {
     var filled = [];
     var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
-    if (d.platform && platforms.indexOf(d.platform) !== -1) { $('platform').value = d.platform; toggleCashFields(); filled.push('Platform'); }
+    var isLoanScreen = !!d.isCashLoan;
+    var platformVal = d.platform;
+    if (isLoanScreen && platformVal === 'Atome') platformVal = 'Atome Cash Loan';
+    if (platformVal && platforms.indexOf(platformVal) !== -1) { $('platform').value = platformVal; toggleCashFields(); filled.push('Platform'); }
+    else if (isLoanScreen && !isCashPlatform($('platform').value)) { $('platform').value = 'Cash'; toggleCashFields(); filled.push('Platform (please confirm which one)'); }
     if (d.debtorName && !$('debtorName').value.trim()) { $('debtorName').value = d.debtorName; filled.push('Debtor Name'); }
     if (d.date) { $('dateReleased').value = d.date; filled.push('Date'); }
     if (d.notes && !$('notes').value.trim()) { $('notes').value = d.notes; }
     var isCash = isCashPlatform($('platform').value);
-    if (Array.isArray(d.items) && d.items.length && !isCash) {
+    if (isLoanScreen && isCash) {
+      // A loan's own Repayment plan screen — back out the flat/add-on rate from the
+      // installment total and fill the Cash-style fields; Debtor Name is still manual.
+      if (d.amount) { $('cashPrincipal').value = d.amount; filled.push('Amount'); }
+      $('cashMethod').value = 'flat'; toggleCashMethodFields(); filled.push('Interest Method (Flat / Add-on)');
+      if (d.amount > 0 && d.loanTotalRepayment > 0 && d.loanMonths > 0) {
+        var rate = (Number(d.loanTotalRepayment) - Number(d.amount)) / (Number(d.amount) * Number(d.loanMonths)) * 100;
+        if (isFinite(rate) && rate >= 0) { $('cashInterestPercent').value = rate.toFixed(2); filled.push('Interest Rate'); }
+      }
+      if (d.loanMonths) {
+        var hasMonthOpt = Array.prototype.some.call($('cashLoanPeriod').options, function (o) { return o.value === String(d.loanMonths); });
+        if (hasMonthOpt) { $('cashLoanPeriod').value = String(d.loanMonths); filled.push('Months to Pay'); }
+      }
+      if (d.loanDueDay >= 1 && d.loanDueDay <= 31) { $('cashDueDay').value = String(d.loanDueDay); filled.push('Due Day'); }
+      updateCashInterestCalc();
+    } else if (Array.isArray(d.items) && d.items.length && !isCash) {
       itemRows = d.items.filter(function (it) { return it && it.name; }).map(function (it) { return { name: it.name, price: it.price != null ? it.price : '', debtor: '' }; });
       drawItemRows();
       filled.push('Items & Prices');
@@ -785,7 +804,7 @@
       if (isCash) { $('cashPrincipal').value = d.amount; updateCashInterestCalc(); filled.push('Amount'); }
       else if (!itemRows.length) { addItemRow(d.notes || 'Item', d.amount); filled.push('Amount'); }
     }
-    setMsg('screenshotMsg', filled.length ? ('Filled in: ' + filled.join(', ') + ' — please double-check before Save.') : 'Could not find anything to fill from the screenshot — please type it in manually.', true);
+    setMsg('screenshotMsg', filled.length ? ('Filled in: ' + filled.join(', ') + (isLoanScreen ? ' — just add the Debtor Name, then double-check before Save.' : ' — please double-check before Save.')) : 'Could not find anything to fill from the screenshot — please type it in manually.', true);
   }
   function resetDebtForm() {
     $('platform').value = 'Shopee'; $('debtorName').value = ''; $('contact').value = '';
