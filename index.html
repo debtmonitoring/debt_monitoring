@@ -6,7 +6,7 @@
 <title>Debt Monitoring System</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--bg1:#fdeee4;--bg2:#fff8f3;--bg3:#f5eae3;--navy:#7a2e1d;--navy2:#5e2115;--line:#f0dcd0;--ink:#2a1f1a;--mut:#8a7468;--red:#c0262d;--grn:#15803d;
+  :root{--bg1:#e4f0fd;--bg2:#f3f9ff;--bg3:#eaf6ee;--navy:#12356b;--navy2:#0f2a55;--line:#cfe0f5;--ink:#1f2a44;--mut:#64748b;--red:#c0262d;--grn:#15803d;
     --series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--series-4:#f2a600;--series-5:#ee7fac;--series-6:#008a17;--series-7:#6a4ce2;--series-8:#ec4647;--series-other:#b9a99c;}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);
@@ -36,23 +36,23 @@
   .panel>.body{padding:12px}
   .panel h3 button{background:#fff2;color:#fff;border:1px solid #fff5;padding:4px 10px;font-size:13px}
   table{width:100%;border-collapse:collapse;font-size:13px}
-  th{background:#f6ece5;color:var(--navy2);padding:6px 6px;text-align:left;font-size:12.5px}
-  td{padding:6px 6px;border-top:1px solid #f0dcd0;vertical-align:middle}
+  th{background:#e6effb;color:var(--navy2);padding:6px 6px;text-align:left;font-size:12.5px}
+  td{padding:6px 6px;border-top:1px solid #cfe0f5;vertical-align:middle}
   td.n,th.n{white-space:nowrap;text-align:right}
   td small{display:block;color:var(--mut);font-size:11.5px}
   .act{white-space:nowrap;text-align:right}
   button.ib{padding:2px 6px;font-size:13px;line-height:1.3;margin-left:2px}
   button.ok{color:#fff;background:#22a24b;border-color:#22a24b}
-  tbody tr:nth-child(even){background:#fbf3ee}
+  tbody tr:nth-child(even){background:#f6faff}
   .scroll{overflow-x:auto}
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;color:#fff;font-weight:700;font-size:11.5px;white-space:nowrap}
   .s-Overdue{background:#dc2626}.s-Due{background:#e68a00}.s-DueSoon{background:#e68a00}.s-Paid{background:#2563eb}.s-PaidAhead{background:#0d9488}.s-FullyPaid{background:#6b7280}.s-Active{background:#22a24b}.s-Pending{background:#f59e0b}
   .empty{color:var(--mut);padding:10px;font-size:13px}
   /* forms */
   label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mut);margin:8px 0 3px}
-  input,select,textarea{width:100%;padding:9px 10px;border:1px solid #e3cfc2;border-radius:8px;font-size:14px;background:#fffaf7;font-family:inherit}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid #c9d8ee;border-radius:8px;font-size:14px;background:#f4f8ff;font-family:inherit}
   textarea{min-height:60px}
-  button{padding:8px 14px;border:1px solid #e3cfc2;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:var(--ink)}
+  button{padding:8px 14px;border:1px solid #c9d8ee;border-radius:8px;background:#fff;cursor:pointer;font-size:14px;color:var(--ink)}
   button.primary{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
   button.danger{color:var(--red)} button.sm{padding:3px 8px;font-size:12px}
   dialog{border:0;border-radius:14px;padding:18px;width:min(520px,94vw);box-shadow:0 10px 40px #0005}
@@ -62,16 +62,16 @@
   .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   .msg{font-size:13px;margin-top:8px}.err{color:var(--red)}.ok{color:var(--grn)}
   /* nav (left sidebar) */
-  nav{position:fixed;left:0;top:0;bottom:0;width:170px;background:#5e2115;border-right:1px solid #431709;box-shadow:2px 0 10px #0003;
+  nav{position:fixed;left:0;top:0;bottom:0;width:170px;background:#0f2a55;border-right:1px solid #0a1f40;box-shadow:2px 0 10px #0003;
     display:flex;flex-direction:column;gap:8px;padding:14px 10px;z-index:5;overflow-y:auto}
-  nav button{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;padding:11px 12px;font-weight:700;font-size:15px;text-align:left;color:#fff;background:#7a3322;border-color:#935038}
-  nav button:hover{background:#8a4028}
+  nav button{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;padding:11px 12px;font-weight:700;font-size:15px;text-align:left;color:#fff;background:#1b3f7a;border-color:#2c569c}
+  nav button:hover{background:#24498c}
   nav button.on{background:#1f9d49;border-color:#4cc072;color:#fff}
   nav button span{font-size:22px}
-  .navbrand{text-align:center;color:#fff;padding:4px 4px 14px;margin-bottom:4px;border-bottom:1px solid #935038}
+  .navbrand{text-align:center;color:#fff;padding:4px 4px 14px;margin-bottom:4px;border-bottom:1px solid #2c4a7c}
   .navbrand .bl{font-size:30px;line-height:1.1}
   .navbrand b{display:block;font-size:13px;letter-spacing:.6px;margin-top:2px}
-  .navuser{margin-top:auto;padding:10px;border-top:1px solid #935038;font-size:13px;color:#f0dcd0;word-break:break-all}
+  .navuser{margin-top:auto;padding:10px;border-top:1px solid #2c4a7c;font-size:13px;color:#cfe0f5;word-break:break-all}
   .navuser b{display:block;font-size:15px;color:#fff}
   .navuser button{margin-top:6px;width:100%;justify-content:center;padding:6px;font-size:12px;color:#ffb4b4;background:transparent;border-color:#a95b5b}
   .navuser button:hover{background:#7a2a2a;color:#fff}
@@ -85,7 +85,7 @@
     body.withnav .wrap{margin-left:66px;padding:0 8px 30px}
     .logo{display:none}
   }
-  body:not(.withnav){background:radial-gradient(circle at 20% 15%,#8a4028 0,#5e2115 55%,#3a1409 100%) fixed}
+  body:not(.withnav){background:radial-gradient(circle at 20% 15%,#24498c 0,#0f2a55 55%,#0a1f40 100%) fixed}
   #auth{max-width:380px;margin:60px auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 6px 24px #0002}
   /* carousel */
   .cash-carousel-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -116,15 +116,15 @@
   .alert-row:last-child{border-bottom:none}
   .alert-row small{display:block;color:var(--mut)}
   .cash-summary-row span{font-size:11px;color:var(--mut);text-transform:uppercase;font-weight:700}
-  .paid-toggle{display:inline-block;min-width:54px;text-align:center;padding:3px 10px;border-radius:999px;border:1px solid #e3cfc2;cursor:pointer;font-size:12px;font-weight:700;color:var(--mut)}
+  .paid-toggle{display:inline-block;min-width:54px;text-align:center;padding:3px 10px;border-radius:999px;border:1px solid #c9d8ee;cursor:pointer;font-size:12px;font-weight:700;color:var(--mut)}
   .paid-toggle.is-paid{background:#dff5e3;border-color:#a8dfb3;color:#0b6a2b}
   .inst-row{display:flex;gap:8px;margin-bottom:6px;align-items:center}
   .inst-row input{flex:1}
   .inst-row button{flex:0 0 auto}
   .debtor-group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
-  .debtor-group .dg-head{background:#f6ece5;padding:8px 12px;display:flex;justify-content:space-between;align-items:flex-start;font-weight:800;color:var(--navy2);font-size:14px}
+  .debtor-group .dg-head{background:#e6effb;padding:8px 12px;display:flex;justify-content:space-between;align-items:flex-start;font-weight:800;color:var(--navy2);font-size:14px}
   .debtor-group .dg-right{text-align:right}
-  .debtor-group .dg-month-inline{font-size:12px;font-weight:700;color:#7a4a05;margin-top:2px}
+  .debtor-group .dg-month-inline{font-size:12px;font-weight:700;color:#15407e;margin-top:2px}
   .debtor-group .dg-month-inline b{font-size:13px}
   .debtor-group table{margin:0;table-layout:fixed}
   .debtor-group table.loans-grouped-table{min-width:700px}
@@ -175,7 +175,7 @@
     </div>
 
     <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
-      <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#f6ece5;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
+      <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#e6effb;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
       <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
   </section>
 
@@ -216,7 +216,7 @@
       <div id="itemsSumHint" class="msg" style="margin-top:6px"></div>
 
       <label>Amount (₱) — auto-computed from items above</label>
-      <input type="number" id="totalAmount" min="0" step="0.01" placeholder="0.00" readonly style="background:#f0e8e2">
+      <input type="number" id="totalAmount" min="0" step="0.01" placeholder="0.00" readonly style="background:#e4edfa">
 
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <div style="flex:1;min-width:140px"><label style="margin-top:8px">Months to Pay</label><select id="regMonths"></select></div>
@@ -224,7 +224,7 @@
       </div>
 
       <label>Monthly Amortization (₱) — automatic</label>
-      <input type="text" id="regMonthlyAmort" readonly style="background:#f0e8e2">
+      <input type="text" id="regMonthlyAmort" readonly style="background:#e4edfa">
     </div>
 
     <div id="cashInterestFields" style="display:none">
@@ -252,7 +252,7 @@
       </div>
 
       <label>Monthly Amortization (₱) — automatic</label>
-      <input type="text" id="cashMonthlyAmort" readonly style="background:#f0e8e2">
+      <input type="text" id="cashMonthlyAmort" readonly style="background:#e4edfa">
       <div id="cashInterestHint" class="msg" style="margin-top:6px"></div>
     </div>
 
@@ -1331,7 +1331,7 @@
       var grandDue = perPerson.reduce(function (s, r) { return s + r.totalDue; }, 0);
       var grandBal = perPerson.reduce(function (s, r) { return s + r.balance; }, 0);
       var rows = perPerson.map(function (r) { return '<tr><td>' + esc(r.debtorName) + '</td><td class="n">' + peso(r.totalDue) + '</td><td class="n">' + peso(r.totalPaid) + '</td><td class="n">' + peso(r.balance) + '</td></tr>'; }).join('');
-      return '<div class="panel"><h3>🗓️ ' + label + '</h3><div class="body scroll"><table><thead><tr><th>Debtor</th><th class="n">Due</th><th class="n">Paid</th><th class="n">Balance</th></tr></thead><tbody>' + rows + '<tr style="background:#f6ece5;font-weight:800"><td>Total</td><td class="n">' + peso(grandDue) + '</td><td class="n"></td><td class="n">' + peso(grandBal) + '</td></tr></tbody></table></div></div>';
+      return '<div class="panel"><h3>🗓️ ' + label + '</h3><div class="body scroll"><table><thead><tr><th>Debtor</th><th class="n">Due</th><th class="n">Paid</th><th class="n">Balance</th></tr></thead><tbody>' + rows + '<tr style="background:#e6effb;font-weight:800"><td>Total</td><td class="n">' + peso(grandDue) + '</td><td class="n"></td><td class="n">' + peso(grandBal) + '</td></tr></tbody></table></div></div>';
     }).join('');
   }
 
