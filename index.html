@@ -307,11 +307,11 @@
       <div class="kpi k-blue" id="kpiTotalOwed" onclick="setLoansFilter(null)"><div class="ic">💰</div><div><h4>Total Owed</h4><div class="v" id="statTotalOwed">₱0.00</div></div></div>
       <div class="kpi k-grn" id="kpiTotalPaid" onclick="setLoansFilter(null)"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
     </div>
-    <div class="panel"><h3>👥 Debtors <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="debtorsMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearDebtorsMonthFilter()">All months</button></span></h3>
-      <div class="body scroll" id="debtorsBody"></div></div>
     <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
       <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#e6effb;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
       <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
+    <div class="panel"><h3>👥 Debtors <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="debtorsMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearDebtorsMonthFilter()">All months</button></span></h3>
+      <div class="body scroll" id="debtorsBody"></div></div>
   </section>
 
   <!-- SARI-SARI STORE -->
@@ -478,7 +478,7 @@
 <nav id="nav" class="hide">
   <div class="navbrand"><div class="bl">💸</div><b>DEBT MONITOR</b></div>
   <button data-go="dashboard" class="on"><span>📊</span>Dashboard</button>
-  <button data-go="debtors"><span>👥</span>Debtors</button>
+  <button data-go="debtors"><span>👥</span>Loans</button>
   <button data-go="sari"><span>🏪</span>Sari-Sari Store</button>
   <button data-go="settings"><span>⚙️</span>Settings</button>
   <div class="navuser">👤 <b id="navWho"></b><button id="navLogout">Log out</button></div>
