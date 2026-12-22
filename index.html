@@ -195,13 +195,6 @@
 
   <!-- DASHBOARD -->
   <section id="p-dashboard">
-    <div class="kpis">
-      <div class="kpi k-red" id="kpiOverdue" onclick="setLoansFilter('Overdue')"><div class="ic">⏰</div><div><h4>Overdue</h4><div class="v" id="statOverdue">0</div></div></div>
-      <div class="kpi k-orange" id="kpiDueSoon" onclick="setLoansFilter('Due Soon')"><div class="ic">📅</div><div><h4>Due Soon</h4><div class="v" id="statDueSoon">0</div></div></div>
-      <div class="kpi k-blue" id="kpiTotalOwed" onclick="setLoansFilter(null)"><div class="ic">💰</div><div><h4>Total Owed</h4><div class="v" id="statTotalOwed">₱0.00</div></div></div>
-      <div class="kpi k-grn" id="kpiTotalPaid" onclick="setLoansFilter(null)"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
-    </div>
-
     <div class="analytics-grid">
       <div class="panel"><h3>🍩 Debt Breakdown</h3><div class="body" id="debtBreakdownBody"></div></div>
       <div class="panel"><h3>📈 Debt Trend (Total Due / Month)</h3><div class="body" id="debtTrendBody"></div></div>
@@ -210,10 +203,6 @@
       <div class="panel"><h3>🏆 Top Debtors</h3><div class="body" id="topDebtorsBody"></div></div>
       <div class="panel"><h3>🔔 Alerts &amp; Reminders <button class="sm" type="button" onclick="setLoansFilter('Overdue')">View All →</button></h3><div class="body" id="alertsBody"></div></div>
     </div>
-
-    <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
-      <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#e6effb;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
-      <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
   </section>
 
   <!-- ADD LOAN (dialog) -->
@@ -312,8 +301,17 @@
 
   <!-- DEBTORS -->
   <section id="p-debtors" class="hide">
+    <div class="kpis">
+      <div class="kpi k-red" id="kpiOverdue" onclick="setLoansFilter('Overdue')"><div class="ic">⏰</div><div><h4>Overdue</h4><div class="v" id="statOverdue">0</div></div></div>
+      <div class="kpi k-orange" id="kpiDueSoon" onclick="setLoansFilter('Due Soon')"><div class="ic">📅</div><div><h4>Due Soon</h4><div class="v" id="statDueSoon">0</div></div></div>
+      <div class="kpi k-blue" id="kpiTotalOwed" onclick="setLoansFilter(null)"><div class="ic">💰</div><div><h4>Total Owed</h4><div class="v" id="statTotalOwed">₱0.00</div></div></div>
+      <div class="kpi k-grn" id="kpiTotalPaid" onclick="setLoansFilter(null)"><div class="ic">✅</div><div><h4>Total Paid</h4><div class="v" id="statTotalPaid">₱0.00</div></div></div>
+    </div>
     <div class="panel"><h3>👥 Debtors <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="debtorsMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearDebtorsMonthFilter()">All months</button></span></h3>
       <div class="body scroll" id="debtorsBody"></div></div>
+    <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
+      <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#e6effb;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
+      <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
   </section>
 
   <!-- SARI-SARI STORE -->
@@ -588,12 +586,13 @@
     var h = document.querySelector('#app .top'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
   }
   window.addEventListener('resize', alignNav);
+  function goToTab(name) {
+    ['dashboard', 'debtors', 'sari', 'settings'].forEach(function (p) { $('p-' + p).classList.toggle('hide', p !== name); });
+    document.querySelectorAll('[data-go]').forEach(function (x) { x.classList.toggle('on', x.dataset.go === name); });
+    window.scrollTo(0, 0); alignNav();
+  }
   document.querySelectorAll('[data-go]').forEach(function (b) {
-    b.onclick = function () {
-      ['dashboard', 'debtors', 'sari', 'settings'].forEach(function (p) { $('p-' + p).classList.toggle('hide', p !== b.dataset.go); });
-      document.querySelectorAll('[data-go]').forEach(function (x) { x.classList.toggle('on', x === b); });
-      window.scrollTo(0, 0); alignNav();
-    };
+    b.onclick = function () { goToTab(b.dataset.go); };
   });
 
   /* ---------- data load ---------- */
@@ -1495,14 +1494,16 @@
   }
   function renderDashboard() {
     var data = dashboardCompute();
-    var overdue = data.instOut.filter(function (i) { return i.status === 'Overdue'; });
-    var dueSoon = data.instOut.filter(function (i) { return i.status === 'Due Soon'; });
-    var overdueCash = data.cashDue.filter(function (c) { return c.status === 'Overdue'; });
-    var dueCash = data.cashDue.filter(function (c) { return c.status === 'Due'; });
+    // Overdue / Due Soon KPIs count LOANS (one per loan, via the same
+    // loanDisplayStatus() used by Loans Monitoring), not individual overdue
+    // installments — so clicking the KPI always shows exactly that many rows.
+    var allLoans = getAllLoans();
+    var overdueLoans = allLoans.filter(function (l) { return loanDisplayStatus(l) === 'Overdue'; });
+    var dueSoonLoans = allLoans.filter(function (l) { return loanDisplayStatus(l) === 'Due Soon'; });
     var totalOwed = data.perDebtor.reduce(function (s, p) { return s + p.totalOwed; }, 0);
     var totalPaid = data.perDebtor.reduce(function (s, p) { return s + p.totalPaid; }, 0);
-    $('statOverdue').textContent = overdue.length + overdueCash.length;
-    $('statDueSoon').textContent = dueSoon.length;
+    $('statOverdue').textContent = overdueLoans.length;
+    $('statDueSoon').textContent = dueSoonLoans.length;
     $('statTotalOwed').textContent = peso(totalOwed);
     $('statTotalPaid').textContent = peso(totalPaid);
     renderLoansMonitoring();
@@ -1712,6 +1713,7 @@
   var loansFilter = null; // null (all) | 'Overdue' | 'Due Soon'
   function setLoansFilter(f) {
     loansFilter = (f && loansFilter === f) ? null : f;
+    goToTab('debtors');
     renderLoansMonitoring();
     var panel = $('loansPanel'); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -2028,7 +2030,6 @@
       return '<div class="debtor-group"><div class="dg-head"><span>' + esc(name) + '</span><span class="dg-right">Owes ' + peso(totalOwed) + monthBreakdown + '</span></div><div class="scroll"><table>' + cols + '<thead><tr>' + headCells + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     }).join('');
   }
-
   /* ---------- monthly tab ---------- */
   function renderMonthly() {
     var byMonth = {};
