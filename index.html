@@ -337,7 +337,7 @@
         <div class="body scroll" id="storePurchasesBody"></div>
       </div>
     </div>
-    <div class="panel"><h3>🧾 Store Utang <button class="sm" type="button" onclick="openAddStoreDebtor()">+ Add Customer</button></h3>
+    <div class="panel"><h3>🧾 Store Utang <span id="storeDebtorsFilterTag"></span><button class="sm" type="button" onclick="openAddStoreDebtor()">+ Add Customer</button></h3>
       <div class="body scroll" id="storeDebtorsBody"></div>
     </div>
   </section>
@@ -732,6 +732,13 @@
       .reduce(function (sum, p) { return sum + (Number(p.amount) || 0); }, 0);
     return r2(owed - paid);
   }
+  // Customers with ₱0 (or less) utang balance are hidden by default so the
+  // list only shows people who still owe — toggle to peek at everyone.
+  var storeHidePaidFilter = true;
+  function toggleStoreHidePaidFilter() {
+    storeHidePaidFilter = !storeHidePaidFilter;
+    renderStoreDebtors();
+  }
   var sariLowStockFilter = false;
   function toggleSariLowStockFilter() {
     sariLowStockFilter = !sariLowStockFilter;
@@ -817,15 +824,26 @@
     $('dlg').showModal();
   }
   function renderStoreDebtors() {
-    var rows = STORE_DEBTORS.map(function (d) {
-      var bal = computeStoreDebtorBalance(d.id);
+    var withBal = STORE_DEBTORS.map(function (d) { return { d: d, bal: computeStoreDebtorBalance(d.id) }; });
+    var paidOffCount = withBal.filter(function (x) { return x.bal <= 0; }).length;
+    var shown = storeHidePaidFilter ? withBal.filter(function (x) { return x.bal > 0; }) : withBal;
+    var rows = shown.map(function (x) {
+      var d = x.d, bal = x.bal;
       return '<tr><td><b>' + esc(d.name) + '</b>' + (d.contact ? '<small>' + esc(d.contact) + '</small>' : '') + '</td>' +
         '<td class="n">' + peso(bal) + '</td>' +
         '<td><button class="sm" type="button" onclick="viewStoreDebtorClick(\'' + d.id + '\')">👁 View</button> <button class="sm primary" type="button" onclick="payStoreDebtorClick(\'' + d.id + '\')"' + (bal <= 0 ? ' disabled' : '') + '>💵 Pay</button></td></tr>';
     }).join('');
-    $('storeDebtorsBody').innerHTML = STORE_DEBTORS.length
+    $('storeDebtorsBody').innerHTML = shown.length
       ? '<table><thead><tr><th>Customer</th><th class="n">Utang Balance</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
-      : '<div class="empty">No store customers yet — click "+ Add Customer", or they\'ll be added automatically the first time you Record a Sale on Utang.</div>';
+      : (STORE_DEBTORS.length
+        ? '<div class="empty">Walay nay naka-utang karon. 🎉</div>'
+        : '<div class="empty">No store customers yet — click "+ Add Customer", or they\'ll be added automatically the first time you Record a Sale on Utang.</div>');
+    $('storeDebtorsFilterTag').innerHTML = storeHidePaidFilter
+      ? (paidOffCount ? ('<small style="font-weight:600">· ' + paidOffCount + ' nga wala nay utang gitago <a href="javascript:void(0)" onclick="toggleStoreHidePaidFilter()" style="color:#fff;text-decoration:underline">(ipakita tanan)</a></small>') : '')
+      : '<small style="font-weight:600">· gipakita ang tanan <a href="javascript:void(0)" onclick="toggleStoreHidePaidFilter()" style="color:#fff;text-decoration:underline">(itago ang wala nay utang)</a></small>';
+    // The autocomplete list for "Record Sale" always includes everyone —
+    // hiding a paid-off customer from the table shouldn't stop you from
+    // typing their name again for a new utang purchase.
     $('storeDebtorNames').innerHTML = STORE_DEBTORS.map(function (d) { return '<option value="' + esc(d.name) + '">'; }).join('');
   }
   function openAddStoreDebtor() {
