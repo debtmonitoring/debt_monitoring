@@ -1461,7 +1461,7 @@
   drawItemRows(); toggleCashFields(); toggleCashMethodFields();
 
   /* ---------- dashboard ---------- */
-  var REMINDER_DAYS_BEFORE = 3;
+  var REMINDER_DAYS_BEFORE = 7;
   function dashboardCompute() {
     var today = todayMidnight();
     var soonCutoff = new Date(today); soonCutoff.setDate(soonCutoff.getDate() + REMINDER_DAYS_BEFORE);
