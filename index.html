@@ -230,7 +230,7 @@
     <div id="screenshotMsg" class="msg" style="margin:-4px 0 10px"></div>
 
     <label>Platform</label>
-    <select id="platform"><option>Shopee</option><option>Atome</option><option>Atome Cash Loan</option><option>Lazada</option><option>Philhealth (ATM)</option><option>Cash</option><option>MariBank</option><option>Other</option></select>
+    <select id="platform"><option>Shopee</option><option>Atome</option><option>Atome Cash Loan</option><option>S-Loan</option><option>Lazada</option><option>Philhealth (ATM)</option><option>Cash</option><option>MariBank</option><option>Other</option></select>
     <div id="platformOtherWrap" style="display:none">
       <label>Please specify</label>
       <input type="text" id="platformOther" placeholder="e.g. GCash, PayMaya, Globe">
@@ -1097,7 +1097,7 @@
   function openAddLoan() { resetDebtForm(); $('addLoanDlg').showModal(); }
   // Cash and Philhealth (ATM) both use the Amount/Interest/Months-to-Pay cash-style
   // fields (no itemized Items & Prices) — they're just different Platform labels.
-  function isCashPlatform(p) { return p === 'Cash' || p === 'Philhealth (ATM)' || p === 'MariBank' || p === 'Atome Cash Loan'; }
+  function isCashPlatform(p) { return p === 'Cash' || p === 'Philhealth (ATM)' || p === 'MariBank' || p === 'Atome Cash Loan' || p === 'S-Loan'; }
   $('platform').addEventListener('change', toggleCashFields);
   $('platform').addEventListener('change', togglePlatformOther);
   function toggleCashFields() {
@@ -1391,7 +1391,7 @@
   });
   function applyScreenshotData(d) {
     var filled = [];
-    var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
+    var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'S-Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
     var isLoanScreen = !!d.isCashLoan;
     var platformVal = d.platform;
     if (isLoanScreen && platformVal === 'Atome') platformVal = 'Atome Cash Loan';
@@ -1856,7 +1856,7 @@
   }
   function editLoanClick(debtId) {
     var d = DEBTS.filter(function (x) { return x.id === debtId; })[0]; if (!d) return;
-    var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
+    var platforms = ['Shopee', 'Atome', 'Atome Cash Loan', 'S-Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
     var isCustomPlatform = platforms.indexOf(d.platform) === -1;
     var platOpts = platforms.map(function (p) { var sel = isCustomPlatform ? (p === 'Other') : (p === d.platform); return '<option' + (sel ? ' selected' : '') + '>' + p + '</option>'; }).join('');
     var showsRate = isCashPlatform(d.platform) && d.interest_method && d.interest_method !== 'none';
