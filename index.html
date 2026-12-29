@@ -159,14 +159,6 @@
   .filter-row{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#f3f8ff;border-bottom:1px solid var(--line)}
   .filter-row select, .filter-row input[type=month]{flex:1;min-width:120px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;background:#fff;color:#222}
   .filter-row button{flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
-  .toggle-row{display:flex;gap:0;padding:10px 14px;background:#f3f8ff;border-bottom:1px solid var(--line)}
-  .toggle-btn{flex:1;text-align:center;padding:9px 8px;font-weight:800;font-size:13px;border:2px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;user-select:none}
-  .toggle-btn:first-child{border-radius:9px 0 0 9px;border-right:none}
-  .toggle-btn:last-child{border-radius:0 9px 9px 0}
-  .toggle-btn.active{background:var(--navy);color:#fff}
-  .search-row{padding:10px 14px;border-bottom:1px solid var(--line)}
-  .search-row input{width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);font-size:14px}
-  .section-head{padding:9px 14px;font-weight:800;font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:var(--mut);background:#f7fafd;border-bottom:1px solid var(--line)}
   .loan-card{padding:12px 14px 13px;border-bottom:1px solid var(--line);border-left:5px solid transparent}
   .loan-card:last-child{border-bottom:none}
   .loan-card.card-Overdue{border-left-color:#dc2626}
@@ -197,14 +189,16 @@
      same data, same action buttons underneath (both live inside #loansRows so
      the one delegated click handler there keeps working for either view). */
   .table-view{display:none}
-  .loans-table{min-width:980px}
+  .loans-table{min-width:860px}
   .loans-table .acct{white-space:nowrap}
   .loans-table td.act{text-align:right;white-space:nowrap}
   .loans-table td.act button{padding:5px 8px;margin-left:3px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer}
   .loans-table td.act button.ok{background:#15803d;color:#fff;border-color:#15803d}
   .loans-table td.act button.danger{color:#a31b1b}
-  .loans-table td.section-head{background:#f7fafd;font-weight:800;font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:var(--mut)}
-  @media(min-width:900px){
+  /* The sidebar nav (170px) + page padding eat into the viewport, so the
+     switch to the table has to happen well past the table's own min-width —
+     otherwise the table shows but still needs horizontal scrolling. */
+  @media(min-width:1200px){
     .cards-view{display:none}
     .table-view{display:block}
   }
@@ -349,7 +343,7 @@
       <div class="kpi k-blue"><div class="ic">👥</div><div><h4>Total Accounts</h4><div class="v" id="lsStatTotal">0</div></div></div>
       <div class="kpi k-grn"><div class="ic">✅</div><div><h4>Active Loans</h4><div class="v" id="lsStatActive">0</div></div></div>
       <div class="kpi k-orange"><div class="ic">🏁</div><div><h4>Paid Off</h4><div class="v" id="lsStatPaidOff">0</div></div></div>
-      <div class="kpi k-red" id="lsKpiOverdue" onclick="setLoansView('due')"><div class="ic">⚠️</div><div><h4>Overdue</h4><div class="v" id="lsStatOverdue">0</div></div></div>
+      <div class="kpi k-red" id="lsKpiOverdue"><div class="ic">⚠️</div><div><h4>Overdue</h4><div class="v" id="lsStatOverdue">0</div></div></div>
     </div>
 
     <div class="panel">
@@ -377,10 +371,6 @@
 
     <div class="panel" id="loansPanel"><h3>👥 Loan/Swipes <button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
       <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#e6effb;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
-      <div class="toggle-row">
-        <div class="toggle-btn active" id="lsBtnPerson" onclick="setLoansView('person')">👥 Naka-utang</div>
-        <div class="toggle-btn" id="lsBtnDue" onclick="setLoansView('due')">⏰ Duol na Due</div>
-      </div>
       <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
   </section>
 
@@ -1596,6 +1586,15 @@
   // exact data-pay/data-sched/data-hist/data-edit/data-del attributes the
   // delegated click listener on #loansRows already expects, so Pay/Schedule/
   // History/Edit/Delete keep working unchanged.
+  // The screenshot auto-fill sometimes copies a "Loan ID: ..." or
+  // "Application ID: ..." line straight out of the lender's app screenshot
+  // into Notes — that's a reference number, not an actual human remark, so
+  // the Remarks column/block hides it instead of showing it as if it were one.
+  function displayRemarks(loan) {
+    var n = (loan.notes || '').trim();
+    if (!n || /^(loan|application|acct|account|ref(erence)?)\s*(id|no\.?|#)\s*[:#]/i.test(n)) return '';
+    return n;
+  }
   // Shared per-loan computation used by both the card renderer (mobile) and
   // the table renderer (desktop) below, so the two views can never drift
   // apart on the actual numbers/labels shown.
@@ -1654,7 +1653,8 @@
   function loanCardHtml(loan, idx) {
     var v = computeLoanView(loan);
     var itemLine = (!v.isCash && loan.item) ? ('<div class="lc-remarks">📦 ' + itemsBlockHtml(loan.item) + '</div>') : '';
-    var remarksHtml = loan.notes ? ('<div class="lc-remarks">📝 <b>Remarks:</b> ' + esc(loan.notes) + '</div>') : '';
+    var remarks = displayRemarks(loan);
+    var remarksHtml = remarks ? ('<div class="lc-remarks">📝 <b>Remarks:</b> ' + esc(remarks) + '</div>') : '';
     return '<div class="loan-card card-' + v.statusClass + '">' +
       '<div class="lc-top"><div class="nmrow"><span class="no">' + (idx + 1) + '</span><div><div class="nm">' + esc(loan.debtorName) + '<span class="acct">' + esc(v.platform) + '</span></div>' +
       (v.isCash && v.descriptor ? '<div style="font-size:11.5px;color:var(--mut);margin-top:1px">' + esc(v.descriptor) + '</div>' : '') +
@@ -1684,18 +1684,9 @@
       '<td class="n">' + v.amortCell + '<br><small>' + v.amortSub + '</small></td>' +
       '<td>' + v.nextDueText + (v.daysSub ? '<br><small>' + v.daysSub + '</small>' : '') + '</td>' +
       '<td><span class="pill s-' + v.statusClass + '">' + v.status + '</span></td>' +
-      '<td>' + (loan.notes ? esc(loan.notes) : '—') + '</td>' +
+      '<td>' + (displayRemarks(loan) ? esc(displayRemarks(loan)) : '—') + '</td>' +
       '<td class="act">' + loanActionButtonsHtml(loan, v, true) + '</td>' +
       '</tr>';
-  }
-  // Switches between the by-person list ("Naka-utang") and the by-urgency
-  // grouped list ("Duol na Due").
-  var lsView = 'person'; // 'person' | 'due'
-  function setLoansView(which) {
-    lsView = which;
-    $('lsBtnPerson').classList.toggle('active', which === 'person');
-    $('lsBtnDue').classList.toggle('active', which === 'due');
-    renderLoansMonitoring();
   }
   // "🔄 Refresh" — clears the filter row back to "All" and re-pulls the latest
   // data from Supabase (same as a page reload, without losing your place).
@@ -1739,39 +1730,25 @@
     if (q) loans = loans.filter(function (l) { return (l.debtorName || '').toLowerCase().indexOf(q) !== -1; });
 
     var emptyMsg = q ? 'Walay nahibal-an nga ngalan o account.' : (periodLabel ? 'No loans due in ' + periodLabel + '.' : 'No loans yet — click "+ Add loan" to add one.');
+    // One single list — most urgent (Overdue, then Due Soon, ...) first, then
+    // by balance within the same status — the Status column/pill on each row
+    // still shows exactly where it stands, so there's no need for a separate
+    // toggle/view to find the urgent ones.
+    var rankOf = { Overdue: 0, 'Due Soon': 1, Pending: 2, 'Paid Ahead': 3, 'Fully Paid': 4 };
+    var list = loans.slice().sort(function (a, b) {
+      var ra = rankOf[loanDisplayStatus(a)], rb = rankOf[loanDisplayStatus(b)];
+      if (ra !== rb) return ra - rb;
+      var ba = a.loanType === 'schedule' ? a.loanBalance : a.principalBalance;
+      var bb = b.loanType === 'schedule' ? b.loanBalance : b.principalBalance;
+      return bb - ba;
+    });
     // Renders BOTH the card list (shown on phones) and a compact table (shown
     // on wide/desktop screens — see .cards-view/.table-view CSS) from the same
     // filtered/sorted data, so they're always in sync and share one set of
     // data-pay/data-sched/.../data-del action buttons under #loansRows.
-    var cardsHtml = '', tableRowsHtml = '';
-    if (lsView === 'person') {
-      var list = loans.slice().sort(function (a, b) {
-        var ba = a.loanType === 'schedule' ? a.loanBalance : a.principalBalance;
-        var bb = b.loanType === 'schedule' ? b.loanBalance : b.principalBalance;
-        return bb - ba;
-      });
-      cardsHtml = list.map(function (loan, idx) { return loanCardHtml(loan, idx); }).join('');
-      tableRowsHtml = list.map(function (loan, idx) { return loanTableRowHtml(loan, idx); }).join('');
-      $('loansEmpty').textContent = list.length ? '' : emptyMsg;
-    } else {
-      var sections = [
-        { key: 'Overdue', title: '🔴 Overdue' },
-        { key: 'Due Soon', title: '🟠 Duol na Due (sulod sa ' + REMINDER_DAYS_BEFORE + ' ka adlaw)' },
-        { key: '__rest', title: '🟢 Umaabot pa' }
-      ];
-      sections.forEach(function (g) {
-        var items = loans.filter(function (l) {
-          var st = loanDisplayStatus(l);
-          return g.key === '__rest' ? (st !== 'Overdue' && st !== 'Due Soon') : st === g.key;
-        });
-        if (!items.length) return;
-        cardsHtml += '<div class="section-head">' + g.title + ' (' + items.length + ')</div>';
-        cardsHtml += items.map(function (loan, idx) { return loanCardHtml(loan, idx); }).join('');
-        tableRowsHtml += '<tr><td colspan="9" class="section-head">' + g.title + ' (' + items.length + ')</td></tr>';
-        tableRowsHtml += items.map(function (loan, idx) { return loanTableRowHtml(loan, idx); }).join('');
-      });
-      $('loansEmpty').textContent = loans.length ? '' : emptyMsg;
-    }
+    var cardsHtml = list.map(function (loan, idx) { return loanCardHtml(loan, idx); }).join('');
+    var tableRowsHtml = list.map(function (loan, idx) { return loanTableRowHtml(loan, idx); }).join('');
+    $('loansEmpty').textContent = list.length ? '' : emptyMsg;
     $('loansRows').innerHTML = '<div class="cards-view">' + cardsHtml + '</div>' +
       '<div class="table-view"><div class="scroll"><table class="loans-table"><thead><tr><th>No.</th><th>Platform</th><th>Client Name</th><th>Loan Amount</th><th>Monthly Amort.</th><th>Due Date</th><th>Status</th><th>Remarks</th><th></th></tr></thead><tbody>' + tableRowsHtml + '</tbody></table></div></div>';
 
@@ -1793,7 +1770,6 @@
     $('lsStatActive').textContent = total - paidOff;
     $('lsStatPaidOff').textContent = paidOff;
     $('lsStatOverdue').textContent = overdue;
-    $('lsKpiOverdue').classList.toggle('kpi-active', lsView === 'due');
   }
   function renderLsSummary(loans) {
     var totalAmt = loans.reduce(function (s, l) { return s + (l.originalPrincipal || 0); }, 0);
