@@ -152,6 +152,44 @@
   .alert-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
   .alert-row:last-child{border-bottom:none}
   .alert-row small{display:block;color:var(--mut)}
+  /* ---- Loan/Swipes: filter row, toggle, search, loan cards ---- */
+  .filter-row{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#f3f8ff;border-bottom:1px solid var(--line)}
+  .filter-row select, .filter-row input[type=month]{flex:1;min-width:120px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;background:#fff;color:#222}
+  .filter-row button{flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
+  .toggle-row{display:flex;gap:0;padding:10px 14px;background:#f3f8ff;border-bottom:1px solid var(--line)}
+  .toggle-btn{flex:1;text-align:center;padding:9px 8px;font-weight:800;font-size:13px;border:2px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;user-select:none}
+  .toggle-btn:first-child{border-radius:9px 0 0 9px;border-right:none}
+  .toggle-btn:last-child{border-radius:0 9px 9px 0}
+  .toggle-btn.active{background:var(--navy);color:#fff}
+  .search-row{padding:10px 14px;border-bottom:1px solid var(--line)}
+  .search-row input{width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);font-size:14px}
+  .section-head{padding:9px 14px;font-weight:800;font-size:12px;letter-spacing:.3px;text-transform:uppercase;color:var(--mut);background:#f7fafd;border-bottom:1px solid var(--line)}
+  .loan-card{padding:12px 14px 13px;border-bottom:1px solid var(--line);border-left:5px solid transparent}
+  .loan-card:last-child{border-bottom:none}
+  .loan-card.card-Overdue{border-left-color:#dc2626}
+  .loan-card.card-DueSoon{border-left-color:#e68a00}
+  .loan-card.card-Pending, .loan-card.card-PaidAhead, .loan-card.card-FullyPaid{border-left-color:#8aa0bf}
+  .lc-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 8px;margin-bottom:8px}
+  .lc-top .nmrow{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 auto}
+  .lc-top .nmrow>div{min-width:0}
+  .lc-top .no{flex:none;width:21px;height:21px;border-radius:50%;background:#eef3fa;color:var(--mut);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .lc-top .nm{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+  .lc-top .acct{font-size:11px;color:var(--navy);font-weight:700;background:#eaf1fc;border-radius:5px;padding:1px 6px;margin-left:6px;letter-spacing:.3px;white-space:nowrap}
+  .lc-top .pill{flex:none}
+  .lc-remarks{font-size:12px;color:var(--mut);background:#f7fafd;border:1px dashed var(--line);border-radius:7px;padding:6px 9px;margin-bottom:10px}
+  .lc-remarks b{color:var(--ink)}
+  .lc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12.5px;margin-bottom:10px}
+  .lc-grid .lbl{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.2px}
+  .lc-grid .val{font-weight:700;color:var(--ink)}
+  .lc-grid .val.bal{color:var(--navy);font-weight:900;font-size:14px}
+  .lc-grid .val.due{color:#a31b1b}
+  .lc-acts{display:flex;gap:6px;flex-wrap:wrap}
+  .lc-acts button{flex:1;min-width:64px;padding:8px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+  .lc-acts button.ok{background:#15803d;color:#fff;border-color:#15803d}
+  .lc-acts button.danger{color:#a31b1b;flex:0 0 44px}
+  .summary-list .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .summary-list .row:last-child{border-bottom:none}
+  .summary-list .row b{font-size:16px;color:var(--navy)}
   .cash-summary-row span{font-size:11px;color:var(--mut);text-transform:uppercase;font-weight:700}
   .paid-toggle{display:inline-block;min-width:54px;text-align:center;padding:3px 10px;border-radius:999px;border:1px solid #c9d8ee;cursor:pointer;font-size:12px;font-weight:700;color:var(--mut)}
   .paid-toggle.is-paid{background:#dff5e3;border-color:#a8dfb3;color:#0b6a2b}
@@ -206,10 +244,7 @@
       <div class="panel"><h3>🍩 Debt Breakdown</h3><div class="body" id="debtBreakdownBody"></div></div>
       <div class="panel"><h3>📈 Debt Trend (Total Due / Month)</h3><div class="body" id="debtTrendBody"></div></div>
     </div>
-    <div class="analytics-grid">
-      <div class="panel"><h3>🏆 Top Debtors</h3><div class="body" id="topDebtorsBody"></div></div>
-      <div class="panel"><h3>🔔 Alerts &amp; Reminders <button class="sm" type="button" onclick="showLoanStatusPopup('Overdue')">View All →</button></h3><div class="body" id="alertsBody"></div></div>
-    </div>
+    <div class="panel"><h3>🏆 Top Debtors</h3><div class="body" id="topDebtorsBody"></div></div>
   </section>
 
   <!-- ADD LOAN (dialog) -->
@@ -306,13 +341,32 @@
     </div>
   </dialog>
 
-  <!-- DEBTORS -->
+  <!-- LOAN/SWIPES -->
   <section id="p-debtors" class="hide">
-    <div class="panel" id="loansPanel"><h3>📒 Loans Monitoring <span id="loansFilterTag" style="font-size:12px;font-weight:600"></span><span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="loansMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222" onchange="renderLoansMonitoring()"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearLoansMonthFilter()">All months</button></span><button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
+    <div class="kpis">
+      <div class="kpi k-blue"><div class="ic">👥</div><div><h4>Total Accounts</h4><div class="v" id="lsStatTotal">0</div></div></div>
+      <div class="kpi k-grn"><div class="ic">✅</div><div><h4>Active Loans</h4><div class="v" id="lsStatActive">0</div></div></div>
+      <div class="kpi k-orange"><div class="ic">🏁</div><div><h4>Paid Off</h4><div class="v" id="lsStatPaidOff">0</div></div></div>
+      <div class="kpi k-red" id="lsKpiOverdue" onclick="setLoansView('due')"><div class="ic">⚠️</div><div><h4>Overdue</h4><div class="v" id="lsStatOverdue">0</div></div></div>
+    </div>
+    <div class="panel" id="loansPanel"><h3>👥 Loan/Swipes <button class="sm" type="button" onclick="openAddLoan()">+ Add loan</button></h3>
+      <div class="filter-row">
+        <select id="lsPlatformFilter" onchange="renderLoansMonitoring()"><option value="">All Platforms</option></select>
+        <input type="month" id="loansMonthPicker" onchange="renderLoansMonitoring()">
+        <button type="button" onclick="clearLoansMonthFilter()">🔄 Reset</button>
+      </div>
       <div id="loansMonthTotalBar" style="display:none;padding:10px 14px;background:#e6effb;color:var(--navy2);font-weight:800;font-size:15px;border-bottom:1px solid var(--line)"></div>
+      <div class="toggle-row">
+        <div class="toggle-btn active" id="lsBtnPerson" onclick="setLoansView('person')">👥 Naka-utang</div>
+        <div class="toggle-btn" id="lsBtnDue" onclick="setLoansView('due')">⏰ Duol na Due</div>
+      </div>
+      <div class="search-row" id="lsSearchRow">
+        <input type="text" id="lsSearchBox" placeholder="🔍 Pangitaa ang ngalan..." oninput="renderLoansMonitoring()">
+      </div>
       <div class="body scroll"><div id="loansRows"></div><div id="loansEmpty" class="empty"></div></div></div>
-    <div class="panel"><h3>👥 Debtors <span style="font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;text-transform:none">📅 Due in: <input type="month" id="debtorsMonthPicker" style="width:auto;padding:3px 6px;font-size:12px;color:#222"><button type="button" class="sm" style="padding:2px 8px;font-size:11px" onclick="clearDebtorsMonthFilter()">All months</button></span></h3>
-      <div class="body scroll" id="debtorsBody"></div></div>
+    <div class="panel"><h3>📊 Summary Overview</h3><div class="body summary-list" id="lsSummaryBody"></div></div>
+    <div class="panel"><h3>🍩 By Status</h3><div class="body" id="lsDonutBody"></div></div>
+    <div class="panel"><h3>🔔 Alerts &amp; Reminders</h3><div class="body" id="lsAlertsBody"></div></div>
   </section>
 
   <!-- SARI-SARI STORE -->
@@ -632,7 +686,6 @@
   function renderAll() {
     fillDebtorNames();
     renderDashboard();
-    renderDebtors();
   }
   function fillDebtorNames() {
     var names = {}; DEBTS.forEach(function (d) { if (d.debtor_name) names[d.debtor_name.trim()] = true; });
@@ -1529,7 +1582,6 @@
     renderDebtBreakdown();
     renderDebtTrend();
     renderTopDebtors();
-    renderAlerts();
   }
   /* ---------- Debt Breakdown donut (by Platform) ---------- */
   function renderDebtBreakdown() {
@@ -1631,18 +1683,6 @@
     } else if (status === 'Overdue') daysText = 'overdue now';
     return '<div class="alert-row"><div><b>' + esc(loan.debtorName) + '</b><small>' + esc(loan.platform || 'Cash') + ' · ' + peso(bal) + '</small></div><span class="pill s-' + status.replace(' ', '') + '">' + status + (daysText ? ' · ' + daysText : '') + '</span></div>';
   }
-  function renderAlerts() {
-    var el = $('alertsBody');
-    var loans = getAllLoans().filter(function (l) { var s = loanDisplayStatus(l); return s === 'Overdue' || s === 'Due Soon'; });
-    if (!loans.length) { el.innerHTML = '<div class="empty">No overdue or due-soon installments — great!</div>'; return; }
-    loans.sort(function (a, b) {
-      var sa = loanDisplayStatus(a), sb = loanDisplayStatus(b);
-      if (sa !== sb) return sa === 'Overdue' ? -1 : 1;
-      return 0;
-    });
-    var top = loans.slice(0, 5);
-    el.innerHTML = top.map(loanAlertRowHtml).join('');
-  }
   // Quick-glance popup for the Overdue / Due Soon KPI cards — keeps the user
   // on the Dashboard instead of jumping to the Loan/Swipes tab. The popup has
   // a link at the bottom to actually manage (Pay/Edit) those loans there.
@@ -1686,14 +1726,17 @@
     if (loan.monthStatus === 'Fully Paid') return 'Fully Paid';
     return 'Pending';
   }
-  function renderLoansRow(loan, showMonthly) {
+  // One card per LOAN (replaces the old grouped-by-platform table). Keeps the
+  // exact data-pay/data-sched/data-hist/data-edit/data-del attributes the
+  // delegated click listener on #loansRows already expects, so Pay/Schedule/
+  // History/Edit/Delete keep working unchanged.
+  function loanCardHtml(loan, idx) {
     var platform = loan.platform || 'Cash';
     var isCash = isCashPlatform(platform);
     var descriptor = isCash
       ? (loan.interestMethod === 'interest_only' ? (loan.interestRate + '%/mo · interest only')
         : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo · ' + (loan.interestMethod === 'flat' ? 'flat/add-on' : 'diminishing'))))
       : (loan.item || '');
-    var descriptorHtml = isCash ? esc(descriptor) : itemsBlockHtml(descriptor);
     var amortCell, amortSub;
     if (loan.loanType === 'schedule') {
       var paidCount = loan.schedule.filter(function (r) { return r.status === 'Paid'; }).length;
@@ -1721,72 +1764,163 @@
     }
     var amountPaid = loan.loanType === 'schedule' ? loan.totalPaid : loan.payments.reduce(function (s, p) { return s + p.amountPaid; }, 0);
     var balance = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
-    var totalSub = loan.loanType === 'schedule' ? loan.totalRepayment : loan.originalPrincipal;
     var releasedDate = loan.loanType === 'schedule' ? loan.startDate : new Date(loan.dateAddedRaw);
-    var payBtn = status === 'Fully Paid' ? '' : '<button class="sm ib ok" data-pay="' + loan.debtId + '" title="Record a payment">💵 Pay</button>';
-    return '<tr>' +
-      '<td><b>' + esc(loan.debtorName) + '</b>' + (descriptor ? '<small>' + descriptorHtml + '</small>' : '') + '</td>' +
-      '<td>' + peso(loan.originalPrincipal) + '</td>' +
-      '<td>' + fmtShort(releasedDate) + '</td>' +
-      '<td>' + amortCell + '<small>' + amortSub + '</small></td>' +
-      '<td>' + nextDueText + (daysSub ? '<small>' + daysSub + '</small>' : '') + '</td>' +
-      '<td>' + peso(amountPaid) + '</td>' +
-      '<td>' + peso(balance) + '<small>total ' + peso(totalSub) + '</small></td>' +
-      (showMonthly ? ('<td>' + peso(loanAmountDueNow(loan)) + '</td>') : '') +
-      '<td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td>' +
-      '<td class="act">' + payBtn +
-      '<button class="sm ib" data-sched="' + loan.debtId + '" title="Schedule">📅</button>' +
-      '<button class="sm ib" data-hist="' + loan.debtId + '" title="Payment history">🕐</button>' +
-      '<button class="sm ib" data-edit="' + loan.debtId + '" title="Edit">✏️</button>' +
-      '<button class="sm ib danger" data-del="' + loan.debtId + '" title="Delete">🗑️</button>' +
-      '</td></tr>';
+    var payBtn = status === 'Fully Paid' ? '' : '<button class="ok" data-pay="' + loan.debtId + '" title="Record a payment">⚡ Pay</button>';
+    var itemLine = (!isCash && loan.item) ? ('<div class="lc-remarks">📦 ' + itemsBlockHtml(loan.item) + '</div>') : '';
+    var remarksHtml = loan.notes ? ('<div class="lc-remarks">📝 <b>Remarks:</b> ' + esc(loan.notes) + '</div>') : '';
+    return '<div class="loan-card card-' + status.replace(' ', '') + '">' +
+      '<div class="lc-top"><div class="nmrow"><span class="no">' + (idx + 1) + '</span><div><div class="nm">' + esc(loan.debtorName) + '<span class="acct">' + esc(platform) + '</span></div>' +
+      (isCash && descriptor ? '<div style="font-size:11.5px;color:var(--mut);margin-top:1px">' + esc(descriptor) + '</div>' : '') +
+      '</div></div><span class="pill s-' + status.replace(' ', '') + '">' + status + (daysSub ? ' · ' + daysSub : '') + '</span></div>' +
+      itemLine + remarksHtml +
+      '<div class="lc-grid">' +
+      '<div><div class="lbl">Loan Amount</div><div class="val">' + peso(loan.originalPrincipal) + '</div></div>' +
+      '<div><div class="lbl">Released</div><div class="val">' + fmtShort(releasedDate) + '</div></div>' +
+      '<div><div class="lbl">Monthly Amort.</div><div class="val">' + amortCell + '<br><small style="font-weight:600;color:var(--mut)">' + amortSub + '</small></div></div>' +
+      '<div><div class="lbl">Next Due</div><div class="val due">' + nextDueText + '</div></div>' +
+      '<div><div class="lbl">Amount Paid</div><div class="val">' + peso(amountPaid) + '</div></div>' +
+      '<div><div class="lbl">Balance</div><div class="val bal">' + peso(balance) + '</div></div>' +
+      '</div>' +
+      '<div class="lc-acts">' + payBtn +
+      '<button data-sched="' + loan.debtId + '" title="Schedule">📅 Schedule</button>' +
+      '<button data-hist="' + loan.debtId + '" title="Payment history">🕐 History</button>' +
+      '<button data-edit="' + loan.debtId + '" title="Edit">✏️ Edit</button>' +
+      '<button class="danger" data-del="' + loan.debtId + '" title="Delete">🗑️</button>' +
+      '</div></div>';
   }
-  var loansFilter = null; // null (all) | 'Overdue' | 'Due Soon'
-  function setLoansFilter(f) {
-    loansFilter = (f && loansFilter === f) ? null : f;
-    goToTab('debtors');
+  // Switches between the by-person list ("Naka-utang") and the by-urgency
+  // grouped list ("Duol na Due"). Also used by setLoansFilter() below, which
+  // the Dashboard's Overdue/Due Soon popup links into.
+  var lsView = 'person'; // 'person' | 'due'
+  function setLoansView(which) {
+    lsView = which;
+    $('lsBtnPerson').classList.toggle('active', which === 'person');
+    $('lsBtnDue').classList.toggle('active', which === 'due');
+    $('lsSearchRow').style.display = which === 'person' ? '' : 'none';
     renderLoansMonitoring();
+  }
+  // Kept so the Dashboard's "Manage these in Loan/Swipes →" popup link keeps
+  // working — it now just switches this tab to the Duol-na-Due view.
+  function setLoansFilter(status) {
+    goToTab('debtors');
+    setLoansView('due');
     var panel = $('loansPanel'); if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  var LOANS_TABLE_HEAD_PLAIN = '<tr><th>Debtor</th><th>Loan Amount</th><th>Released / Received</th><th>Monthly Amort.</th><th>Next Due</th><th>Amount Paid</th><th>Balance</th><th>Status</th><th></th></tr>';
-  var LOANS_TABLE_HEAD_MONTH = '<tr><th>Debtor</th><th>Loan Amount</th><th>Released / Received</th><th>Monthly Amort.</th><th>Next Due</th><th>Amount Paid</th><th>Balance</th><th>Monthly</th><th>Status</th><th></th></tr>';
-  function clearLoansMonthFilter() { $('loansMonthPicker').value = ''; renderLoansMonitoring(); }
+  function clearLoansMonthFilter() { $('loansMonthPicker').value = ''; $('lsPlatformFilter').value = ''; renderLoansMonitoring(); }
+  var LS_PLATFORM_OPTIONS = ['Shopee', 'Atome', 'Atome Cash Loan', 'S-Loan', 'Lazada', 'Philhealth (ATM)', 'Cash', 'MariBank', 'Other'];
+  (function fillLsPlatformFilter() {
+    var sel = $('lsPlatformFilter');
+    LS_PLATFORM_OPTIONS.forEach(function (p) { sel.insertAdjacentHTML('beforeend', '<option>' + esc(p) + '</option>'); });
+  })();
   function renderLoansMonitoring() {
-    var loans = getAllLoans();
-    if (loansFilter) loans = loans.filter(function (l) { return loanDisplayStatus(l) === loansFilter; });
+    var allLoans = getAllLoans();
+    var platVal = $('lsPlatformFilter').value;
+    var platLoans = platVal ? allLoans.filter(function (l) { return (l.platform || 'Cash') === platVal; }) : allLoans;
+
     var monthVal = $('loansMonthPicker').value;
     var monthLabel = '', y, m;
+    var loans = platLoans;
     if (monthVal) {
       var parts = monthVal.split('-'); y = parseInt(parts[0], 10); m = parseInt(parts[1], 10) - 1;
       loans = loans.filter(function (l) { return loanDueInMonth(l, y, m); });
       monthLabel = new Date(y, m, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
     }
-    var groups = {}, order = [];
-    loans.forEach(function (loan) {
-      var platform = loan.platform || 'Cash';
-      if (!groups[platform]) { groups[platform] = []; order.push(platform); }
-      groups[platform].push(loan);
-    });
-    order.sort(function (a, b) { return a.localeCompare(b); });
-    var colsPlain = '<colgroup><col style="width:16%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:8%"><col style="width:20%"></colgroup>';
-    var colsMonth = '<colgroup><col style="width:15%"><col style="width:8%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:9%"><col style="width:7%"><col style="width:19%"></colgroup>';
-    var grandMonthTotal = 0;
-    $('loansRows').innerHTML = order.map(function (platform) {
-      var list = groups[platform];
-      var total = list.reduce(function (s, loan) { return s + (loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance); }, 0);
-      var monthTotal = monthVal ? list.reduce(function (s, loan) { return s + loanAmountDueNow(loan); }, 0) : 0;
-      grandMonthTotal += monthTotal;
-      var rows = list.map(function (loan) { return renderLoansRow(loan, !!monthVal); }).join('');
-      var monthLine = monthVal ? ('<div class="dg-month-inline">Amount Due: <b>' + peso(monthTotal) + '</b></div>') : '';
-      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(platform) + ' <span style="font-weight:600;font-size:12px;color:var(--mut)">(' + list.length + ' loan' + (list.length === 1 ? '' : 's') + ')</span></span><span class="dg-right">Balance ' + peso(total) + monthLine + '</span></div><div class="scroll"><table class="loans-grouped-table">' + (monthVal ? colsMonth : colsPlain) + '<thead>' + (monthVal ? LOANS_TABLE_HEAD_MONTH : LOANS_TABLE_HEAD_PLAIN) + '</thead><tbody>' + rows + '</tbody></table></div></div>';
+
+    var html = '';
+    if (lsView === 'person') {
+      var q = $('lsSearchBox').value.trim().toLowerCase();
+      var list = loans.filter(function (l) { return !q || (l.debtorName || '').toLowerCase().indexOf(q) !== -1; })
+        .sort(function (a, b) {
+          var ba = a.loanType === 'schedule' ? a.loanBalance : a.principalBalance;
+          var bb = b.loanType === 'schedule' ? b.loanBalance : b.principalBalance;
+          return bb - ba;
+        });
+      html = list.map(function (loan, idx) { return loanCardHtml(loan, idx); }).join('');
+      $('loansEmpty').textContent = list.length ? '' : (q ? 'Walay nahibal-an nga ngalan.' : (monthVal ? 'No loans due in ' + monthLabel + '.' : 'No loans yet — click "+ Add loan" to add one.'));
+    } else {
+      var sections = [
+        { key: 'Overdue', title: '🔴 Overdue' },
+        { key: 'Due Soon', title: '🟠 Duol na Due (sulod sa ' + REMINDER_DAYS_BEFORE + ' ka adlaw)' },
+        { key: '__rest', title: '🟢 Umaabot pa' }
+      ];
+      sections.forEach(function (g) {
+        var items = loans.filter(function (l) {
+          var st = loanDisplayStatus(l);
+          return g.key === '__rest' ? (st !== 'Overdue' && st !== 'Due Soon') : st === g.key;
+        });
+        if (!items.length) return;
+        html += '<div class="section-head">' + g.title + ' (' + items.length + ')</div>';
+        html += items.map(function (loan, idx) { return loanCardHtml(loan, idx); }).join('');
+      });
+      $('loansEmpty').textContent = loans.length ? '' : (monthVal ? 'No loans due in ' + monthLabel + '.' : 'No loans yet — click "+ Add loan" to add one.');
+    }
+    $('loansRows').innerHTML = html;
+
+    if (monthVal && loans.length) {
+      var grandMonthTotal = loans.reduce(function (s, loan) { return s + loanAmountDueNow(loan); }, 0);
+      $('loansMonthTotalBar').style.display = ''; $('loansMonthTotalBar').textContent = '💰 Total Due in ' + monthLabel + ': ' + peso(grandMonthTotal);
+    } else { $('loansMonthTotalBar').style.display = 'none'; }
+
+    renderLsKpis(platLoans);
+    renderLsSummary(platLoans);
+    renderLsDonut(platLoans);
+    renderLsAlerts(platLoans);
+  }
+  function renderLsKpis(loans) {
+    var total = loans.length;
+    var paidOff = loans.filter(function (l) { return loanDisplayStatus(l) === 'Fully Paid'; }).length;
+    var overdue = loans.filter(function (l) { return loanDisplayStatus(l) === 'Overdue'; }).length;
+    $('lsStatTotal').textContent = total;
+    $('lsStatActive').textContent = total - paidOff;
+    $('lsStatPaidOff').textContent = paidOff;
+    $('lsStatOverdue').textContent = overdue;
+    $('lsKpiOverdue').classList.toggle('kpi-active', lsView === 'due');
+  }
+  function renderLsSummary(loans) {
+    var totalAmt = loans.reduce(function (s, l) { return s + (l.originalPrincipal || 0); }, 0);
+    var totalPaid = loans.reduce(function (s, l) { return s + (l.loanType === 'schedule' ? l.totalPaid : l.payments.reduce(function (ss, p) { return ss + p.amountPaid; }, 0)); }, 0);
+    var totalBal = loans.reduce(function (s, l) { return s + (l.loanType === 'schedule' ? l.loanBalance : l.principalBalance); }, 0);
+    $('lsSummaryBody').innerHTML =
+      '<div class="row"><span>Total Loan Amount</span><b>' + peso(totalAmt) + '</b></div>' +
+      '<div class="row"><span>Total Collected</span><b style="color:#0b6a2b">' + peso(totalPaid) + '</b></div>' +
+      '<div class="row"><span>Outstanding Balance</span><b style="color:#a31b1b">' + peso(totalBal) + '</b></div>';
+  }
+  function renderLsDonut(loans) {
+    var el = $('lsDonutBody');
+    if (!loans.length) { el.innerHTML = '<div class="empty">No loans yet.</div>'; return; }
+    var order = ['Overdue', 'Due Soon', 'Pending', 'Paid Ahead', 'Fully Paid'];
+    var colors = { Overdue: '#dc2626', 'Due Soon': '#e68a00', Pending: '#f59e0b', 'Paid Ahead': '#0d9488', 'Fully Paid': '#6b7280' };
+    var byStatus = {};
+    loans.forEach(function (l) { var st = loanDisplayStatus(l); byStatus[st] = (byStatus[st] || 0) + 1; });
+    var total = loans.length;
+    var entries = order.filter(function (k) { return byStatus[k] > 0; });
+    var r = 46, cx = 64, cy = 64, circumference = 2 * Math.PI * r, offset = 0;
+    var arcs = entries.map(function (k) {
+      var frac = byStatus[k] / total;
+      var dash = frac * circumference;
+      var circle = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + colors[k] + '" stroke-width="22" stroke-dasharray="' + dash.toFixed(2) + ' ' + (circumference - dash).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' + k + ': ' + byStatus[k] + '</title></circle>';
+      offset += dash;
+      return circle;
     }).join('');
-    if (monthVal && loans.length) { $('loansMonthTotalBar').style.display = ''; $('loansMonthTotalBar').textContent = '💰 Total Due in ' + monthLabel + ': ' + peso(grandMonthTotal); }
-    else { $('loansMonthTotalBar').style.display = 'none'; }
-    $('loansEmpty').textContent = loans.length ? '' : (loansFilter ? 'No "' + loansFilter + '" loans right now.' : (monthVal ? 'No loans due in ' + monthLabel + '.' : 'No loans yet — click "+ Add loan" to add one.'));
-    $('loansFilterTag').innerHTML = loansFilter ? ('· showing ' + esc(loansFilter) + ' only <a href="javascript:void(0)" onclick="setLoansFilter(null)" style="color:#fff;text-decoration:underline">(clear)</a>') : '';
-    document.querySelectorAll('.kpi').forEach(function (el) { el.classList.remove('kpi-active'); });
-    if (loansFilter === 'Overdue') $('kpiOverdue').classList.add('kpi-active');
-    if (loansFilter === 'Due Soon') $('kpiDueSoon').classList.add('kpi-active');
+    var svg = '<svg width="128" height="128" viewBox="0 0 128 128">' + arcs +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 13) + '" fill="#fff"></circle>' +
+      '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="18" font-weight="900" fill="var(--navy2)">' + total + '</text>' +
+      '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-size="9.5" fill="var(--mut)">Total</text></svg>';
+    var legend = entries.map(function (k) {
+      var pct = (byStatus[k] / total * 100).toFixed(0);
+      return '<div class="row"><span class="name"><span class="sw" style="background:' + colors[k] + '"></span><span>' + k + '</span></span><span class="pct">' + byStatus[k] + ' · ' + pct + '%</span></div>';
+    }).join('');
+    el.innerHTML = '<div class="donut-wrap">' + svg + '<div class="viz-legend">' + legend + '</div></div>';
+  }
+  function renderLsAlerts(loans) {
+    var urgent = loans.filter(function (l) { var s = loanDisplayStatus(l); return s === 'Overdue' || s === 'Due Soon'; });
+    urgent.sort(function (a, b) {
+      var sa = loanDisplayStatus(a), sb = loanDisplayStatus(b);
+      if (sa !== sb) return sa === 'Overdue' ? -1 : 1;
+      return 0;
+    });
+    var top = urgent.slice(0, 5);
+    $('lsAlertsBody').innerHTML = top.length ? top.map(loanAlertRowHtml).join('') : '<div class="empty">No overdue or due-soon installments — great!</div>';
   }
   $('loansRows').addEventListener('click', function (e) {
     var btn = e.target.closest('button'); if (!btn) return;
@@ -1995,15 +2129,7 @@
     });
   }
 
-  /* ---------- debtors tab ---------- */
-  // Grouped PER PERSON: each debtor gets their own card listing every loan
-  // they have (Cash and/or item loans side by side). Click the month picker
-  // (the 📅 "Due in" field) to filter down to any month — this month, next
-  // month, or any other — or "All months" to clear it.
-  // Starts with no month picked, so every debtor with any outstanding debt shows up —
-  // picking a month here only narrows it down, it's never on by default.
-  $('debtorsMonthPicker').addEventListener('change', renderDebtors);
-  function clearDebtorsMonthFilter() { $('debtorsMonthPicker').value = ''; renderDebtors(); }
+  /* ---------- Loan/Swipes helpers ---------- */
   function loanDueInMonth(loan, year, month) {
     var status = loanDisplayStatus(loan);
     if (status === 'Fully Paid') return false;
@@ -2017,49 +2143,6 @@
   function loanAmountDueNow(loan) {
     if (loan.loanType === 'schedule') return loan.nextDueAmount || loan.paymentAmount || 0;
     return loan.monthStatus === 'Overdue' ? (loan.arrearsAmount || 0) : (loan.monthlyAmount || 0);
-  }
-  function renderDebtors() {
-    var monthVal = $('debtorsMonthPicker').value;
-    var loans = getAllLoans().slice();
-    var monthLabel = '';
-    if (monthVal) {
-      var parts = monthVal.split('-'); var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1;
-      loans = loans.filter(function (l) { return loanDueInMonth(l, y, m); });
-      monthLabel = new Date(y, m, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
-    }
-    var groups = {}, order = [];
-    loans.forEach(function (loan) {
-      var name = loan.debtorName || '(no name)';
-      if (!groups[name]) { groups[name] = []; order.push(name); }
-      groups[name].push(loan);
-    });
-    order.sort(function (a, b) { return a.localeCompare(b); });
-    if (!order.length) { $('debtorsBody').innerHTML = '<div class="empty">' + (monthVal ? ('No debts due in ' + monthLabel + '.') : 'No loans yet.') + '</div>'; return; }
-    var rank = { Overdue: 0, 'Due Soon': 1, Pending: 2, 'Paid Ahead': 3, 'Fully Paid': 4 };
-    $('debtorsBody').innerHTML = order.map(function (name) {
-      var list = groups[name].slice().sort(function (a, b) { return rank[loanDisplayStatus(a)] - rank[loanDisplayStatus(b)]; });
-      var totalOwed = list.reduce(function (s, loan) { return s + (loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance); }, 0);
-      var monthDueTotal = list.reduce(function (s, loan) { return s + loanAmountDueNow(loan); }, 0);
-      var rows = list.map(function (loan) {
-        var platform = loan.platform || 'Cash';
-        var isCash = isCashPlatform(platform);
-        var particularHtml = isCash
-          ? esc(platform + ' · ' + (loan.interestMethod === 'interest_only' ? 'interest only' : (!loan.interestRate ? 'no interest' : (loan.interestRate + '%/mo ' + (loan.interestMethod === 'flat' ? 'flat/add-on' : 'diminishing')))))
-          : '<b>' + esc(platform) + '</b>' + (loan.item ? '<small>' + itemsBlockHtml(loan.item) + '</small>' : '');
-        var amount = loan.loanType === 'schedule' ? loan.loanBalance : loan.principalBalance;
-        var status = loanDisplayStatus(loan);
-        var monthlyCell = monthVal ? ('<td>' + peso(loanAmountDueNow(loan)) + '</td>') : '';
-        return '<tr><td>' + particularHtml + '</td><td>' + peso(amount) + '</td>' + monthlyCell + '<td><span class="pill s-' + status.replace(' ', '') + '">' + status + '</span></td></tr>';
-      }).join('');
-      var monthBreakdown = monthVal ? ('<div class="dg-month-inline">Amount Due: <b>' + peso(monthDueTotal) + '</b></div>') : '';
-      var cols = monthVal
-        ? '<colgroup><col style="width:40%"><col style="width:19%"><col style="width:19%"><col style="width:22%"></colgroup>'
-        : '<colgroup><col style="width:55%"><col style="width:22%"><col style="width:23%"></colgroup>';
-      var headCells = monthVal
-        ? '<th>Particular</th><th>Amount</th><th>Monthly</th><th>Status</th>'
-        : '<th>Particular</th><th>Amount</th><th>Status</th>';
-      return '<div class="debtor-group"><div class="dg-head"><span>' + esc(name) + '</span><span class="dg-right">Owes ' + peso(totalOwed) + monthBreakdown + '</span></div><div class="scroll"><table>' + cols + '<thead><tr>' + headCells + '</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
-    }).join('');
   }
   /* ---------- monthly tab ---------- */
   function renderMonthly() {
