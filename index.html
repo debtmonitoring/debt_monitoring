@@ -21,6 +21,7 @@
   .logo{font-size:34px}
   /* kpis */
   .kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));margin-bottom:6px;padding:8px 0;position:sticky;top:var(--hh,80px);z-index:3;background:var(--bg1)}
+  #p-debtors .kpis{position:static}
   .kpi{border-radius:14px;padding:8px 10px;display:flex;gap:8px;align-items:center;min-width:0;border:2px solid;box-shadow:0 3px 10px #0001;cursor:pointer}
   .kpi.kpi-active{outline:3px solid var(--navy);outline-offset:1px}
   .kpi .ic{font-size:26px}
@@ -163,7 +164,7 @@
   .filter-period .range input{flex:1;min-width:110px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;background:#fff;color:#222}
   /* Kept outside any overflow:hidden .panel (sticky doesn't work inside one)
      so it can stay pinned to the top of the page while the list scrolls. */
-  .sticky-filter-row{position:sticky;top:0;z-index:30;border-radius:12px;box-shadow:0 2px 8px #0002;margin-bottom:14px;border:1px solid var(--line)}
+  .sticky-filter-row{position:sticky;top:var(--hh,80px);z-index:30;border-radius:12px;box-shadow:0 2px 8px #0002;margin-bottom:14px;border:1px solid var(--line)}
   .filter-row select, .filter-row input[type=month]{flex:1;min-width:120px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;background:#fff;color:#222}
   #lsPeriodFrom,#lsPeriodTo{min-width:0;width:0}
   .filter-row button{flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
