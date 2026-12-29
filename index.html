@@ -157,7 +157,15 @@
   .alert-row small{display:block;color:var(--mut)}
   /* ---- Loan/Swipes: filter row, toggle, search, loan cards ---- */
   .filter-row{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#f3f8ff;border-bottom:1px solid var(--line)}
+  .filter-period{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 220px;min-width:0}
+  .filter-period .label{font-size:11px;font-weight:700;color:var(--mut);white-space:nowrap}
+  .filter-period .range{display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:1;min-width:0}
+  .filter-period .range input{flex:1;min-width:110px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;background:#fff;color:#222}
+  /* Kept outside any overflow:hidden .panel (sticky doesn't work inside one)
+     so it can stay pinned to the top of the page while the list scrolls. */
+  .sticky-filter-row{position:sticky;top:0;z-index:30;border-radius:12px;box-shadow:0 2px 8px #0002;margin-bottom:14px;border:1px solid var(--line)}
   .filter-row select, .filter-row input[type=month]{flex:1;min-width:120px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;background:#fff;color:#222}
+  #lsPeriodFrom,#lsPeriodTo{min-width:0;width:0}
   .filter-row button{flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
   .loan-card{padding:12px 14px 13px;border-bottom:1px solid var(--line);border-left:5px solid transparent}
   .loan-card:last-child{border-bottom:none}
@@ -346,21 +354,22 @@
       <div class="kpi k-red" id="lsKpiOverdue"><div class="ic">⚠️</div><div><h4>Overdue</h4><div class="v" id="lsStatOverdue">0</div></div></div>
     </div>
 
-    <div class="panel">
-      <div class="filter-row">
-        <span style="font-size:11px;font-weight:700;color:var(--mut);display:flex;align-items:center;gap:5px;flex:1 1 180px;min-width:150px">📅 Monitoring Period
-          <input type="month" id="lsPeriodFrom" onchange="renderLoansMonitoring()" style="flex:1">–
-          <input type="month" id="lsPeriodTo" onchange="renderLoansMonitoring()" style="flex:1">
-        </span>
-        <select id="lsAccountTypeFilter" onchange="renderLoansMonitoring()">
-          <option value="">Account Type: All</option>
-          <option value="cash">Cash Loans</option>
-          <option value="item">Item/Swipe Loans</option>
-        </select>
-        <select id="lsPlatformFilter" onchange="renderLoansMonitoring()"><option value="">All Platforms</option></select>
-        <input type="text" id="lsSearchBox" placeholder="🔍 Client / Account" oninput="renderLoansMonitoring()" style="flex:1 1 160px">
-        <button type="button" onclick="clearLoansMonthFilter()">🔄 Refresh</button>
+    <div class="filter-row sticky-filter-row">
+      <div class="filter-period">
+        <span class="label">📅 Monitoring Period</span>
+        <div class="range">
+          <input type="month" id="lsPeriodFrom" onchange="renderLoansMonitoring()">–
+          <input type="month" id="lsPeriodTo" onchange="renderLoansMonitoring()">
+        </div>
       </div>
+      <select id="lsAccountTypeFilter" onchange="renderLoansMonitoring()">
+        <option value="">Account Type: All</option>
+        <option value="cash">Cash Loans</option>
+        <option value="item">Item/Swipe Loans</option>
+      </select>
+      <select id="lsPlatformFilter" onchange="renderLoansMonitoring()"><option value="">All Platforms</option></select>
+      <input type="text" id="lsSearchBox" placeholder="🔍 Client / Account" oninput="renderLoansMonitoring()" style="flex:1 1 160px">
+      <button type="button" onclick="clearLoansMonthFilter()">🔄 Refresh</button>
     </div>
 
     <div class="analytics-grid-3">
